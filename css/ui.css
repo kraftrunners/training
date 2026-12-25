@@ -81,3 +81,22 @@
 .stat .st small{font-size:14px;opacity:.8}
 .stat .st small.dim{opacity:.55}
 #hHero.is-done{border-color:rgba(47,191,113,.45)}
+
+/* v1.26 Körperleiste, Wochenstreifen */
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.bt{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--glass-line);min-height:78px}
+.bt small{font-size:11.5px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.bt small.dim{text-transform:none;letter-spacing:0;opacity:.8}
+.bt b{font-size:24px;line-height:1.1}
+.bt.nodata b{font:600 13px/1.3 Inter,sans-serif;opacity:.55;margin-top:4px}
+.wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:14px}
+.wt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--glass-line);color:var(--fg);font:inherit;min-height:84px}
+.wt small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.wt .wd{font-size:12px;color:var(--muted)}
+.wt b{font-size:15px;line-height:1.2;margin-top:2px}
+.wt b.plan{opacity:.6}
+.wt .mk{font-style:normal;font-size:13px;height:16px;color:#5fe39b;font-weight:700}
+.wt.done{background:rgba(47,191,113,.12);border-color:rgba(47,191,113,.4)}
+.wt.rest{opacity:.45}
+.wt.today{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
+.ticks i.sollmark{background:#fff!important;box-shadow:none!important}
