@@ -1,0 +1,70 @@
+/* Aufbau der externen App (v1.23): schwebende Menüleiste, Wochenstreifen, Übungs Akkordeon */
+.app{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.top{margin-bottom:6px}
+.countdown{color:var(--muted)}
+.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--glass-line);border-radius:999px;padding:6px;max-width:520px;margin:0 auto;background:rgba(18,20,24,.66);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.tabs button{border-radius:999px;min-height:52px;max-width:none;font-size:10.5px}
+.tabs button[aria-current="page"]{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(242,92,31,.45)}
+.tabs .badge{background:#fff;top:7px;right:26%}
+.page{gap:16px}
+.head h1,.headrow h1{font-family:var(--f-display);font-size:44px;line-height:1;margin:2px 0 0}
+.phase{background:rgba(242,92,31,.2);color:#FFB08A;border:1px solid rgba(242,92,31,.35)}
+.nav3{margin-top:12px}
+.nav3 button:disabled{opacity:.3}
+.status{padding:0 6px}
+
+/* Wochenstreifen */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 9px;border-radius:20px;min-height:92px;background:var(--glass);border:1px solid var(--glass-line);color:var(--fg);position:relative;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tile .dn{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tile .dd{font-size:12px;color:var(--muted)}
+.tile .dk{font-family:var(--f-display);font-size:24px;line-height:1.1;font-weight:700}
+.tile .dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);margin-top:2px}
+.tile.done .dot{background:var(--accent);box-shadow:0 0 8px rgba(242,92,31,.8)}
+.tile.rest .dk{opacity:.4}
+.tile.today{border-color:rgba(255,255,255,.55)}
+.tile.sel{background:var(--accent);border-color:var(--accent);box-shadow:0 8px 24px rgba(242,92,31,.4)}
+.tile.sel .dn,.tile.sel .dd{color:rgba(255,255,255,.85)}
+.tile.sel .dot{background:#fff}
+#wDetail{padding:20px;gap:14px}
+#wDetail .lab,.hero .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+#wDetail .big{font-family:var(--f-display);font-weight:700;font-size:38px;line-height:1.02}
+.kmbig.sm b{font-size:56px}
+.dayd{padding:0;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px}
+
+/* Übungen */
+.acc{display:flex;flex-direction:column;gap:10px}
+.ex-acc{background:var(--glass);border:1px solid var(--glass-line);border-radius:24px;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);overflow:hidden}
+.ex-acc summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;min-height:64px}
+.ex-acc summary::-webkit-details-marker{display:none}
+.ex-acc .no{font-size:12px;color:var(--accent);font-weight:600}
+.ex-acc .nm{flex:1;font-weight:600;font-size:16px}
+.ex-acc .go{color:var(--muted);font-size:22px;transition:transform .2s}
+.ex-acc[open] .go{transform:rotate(90deg)}
+.ex-acc .inner{padding:0 18px 18px;display:flex;flex-direction:column;gap:12px}
+.ex-acc h3{margin:6px 0 0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ex-acc ol,.ex-acc ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.link.big{font-size:14px;min-height:40px;text-decoration:none;color:var(--accent);text-align:left}
+#kWhy summary{cursor:pointer;font-weight:600;min-height:32px}
+#kWhy p{margin:8px 0 0}
+.hint.err{color:var(--bad)}
+
+/* Mehr Menü */
+.morerow{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;border-radius:22px;text-align:left}
+.morerow svg{width:26px;height:26px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.morerow .t{flex:1;display:flex;flex-direction:column;gap:2px}
+.morerow .t small{color:var(--muted);font-size:12.5px}
+.morerow .go{color:var(--muted);font-size:22px}
+.cta.slim{min-height:52px;padding:0 6px 0 22px}
+.cta.slim .lbl{padding-left:0}
+.cta.busy{opacity:.7}
+.cta.busy .ic svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sheetbox{gap:10px}
+
+/* Körper: Modus als segmentierte Pille */
+#kMode{display:flex;flex-wrap:nowrap;gap:2px;background:rgba(0,0,0,.32);border:1px solid var(--glass-line);border-radius:999px;padding:4px}
+#kMode button{flex:1;border:0;background:none;min-height:42px;font-size:12.5px;font-weight:600;color:var(--muted);padding:0 4px;border-radius:999px}
+#kMode button[aria-pressed="true"],#kMode button.on{background:rgba(255,255,255,.14);color:#fff}

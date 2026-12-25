@@ -1,47 +1,56 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0B0C0E"><title>TSP</title>
-<style>
-:root{--o:#F25C1F;--fg:#F2F2F0;--mut:#A5A8AD}
-*{box-sizing:border-box}html{background:#0B0C0E}
-body{margin:0;min-height:100vh;color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter",sans-serif;padding:max(20px,env(safe-area-inset-top)) 18px 40px}
-body::before{content:"";position:fixed;inset:-25%;z-index:-1;background:radial-gradient(55% 38% at 12% 8%,rgba(242,92,31,.42),transparent 70%),radial-gradient(48% 40% at 95% 28%,rgba(96,118,150,.34),transparent 70%),radial-gradient(60% 46% at 25% 96%,rgba(242,92,31,.22),transparent 70%),#0B0C0E;filter:blur(36px)}
-h1{font-size:44px;margin:8px 0 14px;letter-spacing:.01em}
-.gl{background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:18px;margin-bottom:14px;-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.09)}
-.lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:600;margin-bottom:8px}
-.cta{display:flex;align-items:center;width:100%;min-height:64px;border:0;border-radius:999px;background:linear-gradient(180deg,#FF7436,#F25C1F);color:#fff;font:600 17px inherit;font-family:inherit;padding:0 14px 0 10px;box-shadow:0 10px 30px rgba(242,92,31,.38),inset 0 1px 0 rgba(255,255,255,.35)}
-.cta .ic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
-.cta .l{flex:1;text-align:left;padding-left:14px}.cta .go{letter-spacing:-.08em;font-weight:700}
-.cta:disabled{opacity:.6}
-.sw{position:relative;width:76px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35);padding:0;transition:background .2s}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:34px;height:34px;border-radius:50%;background:#d8d9db;transition:transform .2s}
-.sw[aria-checked=true]{background:var(--o);border-color:var(--o)}.sw[aria-checked=true]::after{transform:translateX(32px);background:#fff}
-.row{display:flex;align-items:center;justify-content:space-between}
-pre{white-space:pre-wrap;color:var(--mut);font-size:12.5px;margin:10px 0 0}
-input{width:100%;font:inherit;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.3);color:#fff}
-</style></head><body>
-<div class="lab" style="margin-top:8px">TSP Solo 2027 · Prototyp</div>
-<h1>Verbindung</h1>
-<section class="gl"><div class="lab">1 · Schnittstelle prüfen</div>
- <div class="row"><span id="st">Noch nicht geprüft</span><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Testschalter"></button></div>
- <pre id="out"></pre></section>
-<section class="gl"><div class="lab">2 · Sync direkt starten</div>
- <button class="cta" id="sync"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></span><span class="l">Sync jetzt</span><span class="go">&gt;&gt;&gt;</span></button>
- <pre id="out2"></pre></section>
-<section class="gl" id="setup" hidden><div class="lab">Einrichtung</div><input id="url" placeholder="Web App Adresse (…/exec)"><div style="height:8px"></div><input id="tok" placeholder="Zugangswort"><div style="height:8px"></div><button class="cta" id="save"><span class="l">Speichern</span></button></section>
-<script>
-const $=id=>document.getElementById(id);
-// Einrichtung per Link: …/#u=<adresse>&t=<wort>, danach wird der Link aus der Adresszeile entfernt
-(function(){const h=new URLSearchParams(location.hash.slice(1));if(h.get("u")&&h.get("t")){try{localStorage.setItem("tsp_u",h.get("u"));localStorage.setItem("tsp_t",h.get("t"))}catch(e){}history.replaceState(null,"",location.pathname)}})();
-const cfg=()=>{try{return{u:localStorage.getItem("tsp_u"),t:localStorage.getItem("tsp_t")}}catch(e){return{}}};
-async function call(action,extra){const c=cfg();if(!c.u||!c.t)throw new Error("Nicht eingerichtet");
- const r=await fetch(c.u,{method:"POST",body:JSON.stringify(Object.assign({token:c.t,action},extra||{})),redirect:"follow"});
- const j=await r.json();if(!j.ok)throw new Error(j.error||"Fehler");return j}
-if(!cfg().u)$("setup").hidden=false;
-$("save").onclick=()=>{try{localStorage.setItem("tsp_u",$("url").value.trim());localStorage.setItem("tsp_t",$("tok").value.trim())}catch(e){}location.reload()};
-(async()=>{try{const t0=Date.now(),j=await call("ping");$("st").textContent="Verbunden";$("out").textContent="Antwort nach "+(Date.now()-t0)+" ms. Sheet: "+j.sheet+". Letzter Sync: "+(j.lastSync||"unbekannt")}catch(e){$("st").textContent="Nicht verbunden";$("out").textContent=e.message}})();
-$("sw").onclick=async()=>{const on=$("sw").getAttribute("aria-checked")!=="true";$("sw").setAttribute("aria-checked",String(on));try{await call("kraftTest",{on});$("out").textContent="Testwert gespeichert: "+on}catch(e){$("out").textContent=e.message}};
-$("sync").onclick=async()=>{$("sync").disabled=true;$("out2").textContent="Läuft, das kann bis 60 Sekunden dauern…";const t0=Date.now();try{const j=await call("sync");$("out2").textContent="Fertig nach "+Math.round((Date.now()-t0)/1000)+" s. "+(j.msg||"")}catch(e){$("out2").textContent="Fehler: "+e.message}$("sync").disabled=false};
-</script></body></html>
+<meta name="theme-color" content="#0B0C0E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TSP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<title>TSP Training</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/ui.css">
+</head><body>
+<div class="app">
+  <header class="top">
+    <div>
+      <div class="eyebrow">TSP Solo 2027</div>
+      <div class="countdown" id="countdown"></div>
+    </div>
+    <button class="iconbtn" id="helpBtn" aria-label="Hilfe zur Navigation">?</button>
+  </header>
+  <main id="views"></main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Hauptmenü"></nav>
+<div class="sheet" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="sheetbox">
+    <h2 id="helpT">So findest du dich zurecht</h2>
+    <ul class="plain" id="helpList"></ul>
+    <button class="primary" id="helpClose">Verstanden</button>
+  </div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/api.js"></script>
+<script src="js/page-woche.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/page-heute.js"></script>
+<script src="js/page-verlauf.js"></script>
+<script src="js/page-fuss.js"></script>
+<script src="js/page-test.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/page-kraft.js"></script>
+<script src="js/muscles.js"></script>
+<script src="js/anatomy.js"></script>
+<script src="js/body3d.js"></script>
+<script src="js/structures.js"></script>
+<script src="js/joint3d.js"></script>
+<script src="js/ex3d.js"></script>
+<script src="js/page-koerper.js"></script>
+<script src="js/boot.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body></html>
