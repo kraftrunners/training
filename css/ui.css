@@ -100,3 +100,51 @@
 .wt.rest{opacity:.45}
 .wt.today{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.1)}
 .ticks i.sollmark{background:#fff!important;box-shadow:none!important}
+
+/* v1.27 kompaktere Typografie */
+body{font-size:13.5px;line-height:1.4}
+.eyebrow{font-size:10px}
+h1,.head h1,.headrow h1{font-size:30px}
+.hero{padding:14px;gap:9px}
+.hero .lab,#wDetail .lab{font-size:10px}
+.hero .big{font-size:32px}
+#wDetail .big{font-size:28px}
+.hero .kmbig b{font-size:44px}
+.hero .kmbig span{font-size:14px}
+.kmbig.sm b{font-size:38px}
+.pill button{min-height:32px;font-size:12px}
+.pill{padding:3px}
+.callout{font-size:12.5px}
+.ticks{height:26px;gap:2px}
+.stat{gap:10px;margin:6px 0 2px}
+.stat .ring{width:32px;height:32px;border-width:2px}
+.stat .ring svg{width:19px;height:19px}
+.stat .st b{font-size:16px}
+.stat .st small{font-size:12px}
+.tg{padding:8px 2px}
+.tg .t b{font-size:14px}
+.tg .t small{font-size:11.5px}
+.bgrid{gap:8px;margin-top:2px}
+.bt{padding:8px 10px;min-height:0;border-radius:14px;gap:1px}
+.bt small{font-size:10px}
+.bt b{font-size:19px}
+.bt.nodata b{font-size:11.5px;margin-top:2px}
+.wstrip{gap:4px;margin-top:8px}
+.wt{min-height:66px;padding:6px 0 5px;border-radius:13px}
+.wt small{font-size:9.5px}
+.wt .wd{font-size:11px}
+.wt b{font-size:13px}
+.wt .mk{font-size:11px;height:13px}
+.link{font-size:12.5px}
+.hint{font-size:11.5px}
+.card{padding:12px 14px;gap:8px;border-radius:20px}
+.hero{padding:12px 14px}
+#hBody .lab,#hWeek .lab{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.link{min-height:24px;padding:0 4px;font-size:12px}
+.link.big{font-size:12.5px;min-height:28px}
+.cta{min-height:50px}
+.cta .ic{width:34px;height:34px}
+.cta .ic svg{width:18px;height:18px}
+.cta .lbl{font-size:16px}
+.syncmsg{font-size:11.5px}
+.app{gap:10px}
