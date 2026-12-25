@@ -1,132 +1,154 @@
 (function () {
   const T = window.TSP, el = T.el, S = T.S;
-  let root, sel = 0, hint = "";
+  let root, selKey = null, hint = "";
   const REST = /Ruhetag|Krank|Laufpause/;
   const clampWk = () => Math.max(0, Math.min(18, T.curIdx()));
   const dow = d => T.DAYN[(d.getDay() + 6) % 7];
-  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const isU = u => u === "A" || u === "B";
+  const NS = "http://www.w3.org/2000/svg";
+
+  // Ring als SVG: frac 0 bis 1, Mitte als HTML darüber
+  function ring(size, w, frac, color, dashed) {
+    const r = (size - w) / 2, c = 2 * Math.PI * r, svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + size + " " + size); svg.setAttribute("width", size); svg.setAttribute("height", size);
+    const mk = (cls, extra) => { const e = document.createElementNS(NS, "circle"); e.setAttribute("cx", size / 2); e.setAttribute("cy", size / 2); e.setAttribute("r", r); e.setAttribute("fill", "none"); e.setAttribute("stroke-width", w); e.setAttribute("class", cls); Object.keys(extra || {}).forEach(k => e.setAttribute(k, extra[k])); svg.append(e); return e; };
+    mk("rt", dashed ? { "stroke-dasharray": "2 4" } : {});
+    if (frac > 0) { const a = mk("ra", { "stroke-linecap": "round", "stroke-dasharray": (Math.min(1, frac) * c) + " " + c, transform: "rotate(-90 " + size / 2 + " " + size / 2 + ")" }); a.style.stroke = color; }
+    return svg;
+  }
+  function weekData() {
+    const i = clampWk(), P = T.byDate(S.plan), C = T.byDate(S.checks), today = T.today();
+    return T.weekDays(i).map((d, k) => {
+      const key = T.key(d), p = P[key] || null, c = C[key] || [], pp = p || [];
+      const soll = T.num(pp[5]) != null ? T.num(pp[5]) : (T.num(c[4]) || 0);
+      return { d, k, key, p, c, rest: REST.test(pp[4] || ""), soll, ist: T.num(c[5]) || 0, past: d < today, today: key === T.key(today), i };
+    });
+  }
+  const cur = wd => wd.find(x => x.key === selKey) || wd.find(x => x.today) || wd[0];
 
   function init(r) {
     root = r;
     root.innerHTML = `
-      <header class="head">
-        <div class="eyebrow" id="hDate"></div>
-        <h1>Heute</h1>
-      </header>
-      <div class="pill" id="hPill" role="group" aria-label="Tag wählen"></div>
-      <section class="card hero" id="hHero" aria-live="polite"></section>
+      <header class="hhead"><div class="eyebrow" id="hDate"></div></header>
+      <div class="dstrip" id="hStrip" role="group" aria-label="Tag wählen"></div>
+      <div class="rings" id="hRings"></div>
+      <section class="card hero sess" id="hHero" aria-live="polite"></section>
       <section class="card" id="hBody"></section>
-      <section class="card hero" id="hWeek"></section>
+      <section class="card" id="hWeek"></section>
       <div id="hSync"></div>`;
     T.syncCta(T.$("hSync"));
     update();
   }
 
-  function days3() {
-    const P = T.byDate(S.plan), C = T.byDate(S.checks), t = T.today();
-    return [0, 1, 2].map(k => { const d = addDays(t, k), key = T.key(d); return { d, key, p: P[key] || null, c: C[key] || [] }; });
+  function strip(wd) {
+    const box = T.$("hStrip"); box.replaceChildren();
+    const sx = cur(wd);
+    wd.forEach(x => {
+      const b = el("button", "dd" + (x.key === sx.key ? " sel" : "") + (x.today ? " today" : "")); b.type = "button";
+      b.setAttribute("aria-pressed", String(x.key === sx.key));
+      const frac = x.ist && x.soll ? x.ist / x.soll : x.ist ? 1 : 0;
+      const wrap = el("span", "rw"); wrap.append(ring(38, 3, frac, "#2fbf71", x.rest && !x.ist), el("span", "n", String(x.d.getDate())));
+      const v = el("small", "v" + (x.ist ? " ok" : ""), x.ist ? T.de(x.ist, x.ist >= 10 ? 0 : 1) : x.rest ? "–" : x.soll ? T.de(x.soll, 0) : "");
+      b.append(el("small", "w", T.DAYN[x.k]), wrap, v);
+      b.onclick = () => { selKey = x.key; render(); };
+      box.append(b);
+    });
   }
 
-  function statusRow(rest, soll, ist, pace, isToday) {
-    const row = el("div", "stat" + (rest ? " rest" : ist ? " done" : ""));
-    const ring = el("span", "ring"); ring.setAttribute("aria-hidden", "true");
-    ring.innerHTML = ist && !rest
-      ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      : rest ? '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' : "";
-    const t = el("div", "st");
-    if (rest) { t.append(el("b", null, "Ruhetag"), el("small", null, ist ? "Trotzdem erfasst: " + T.de(ist) + " km" : "Keine Laufbelastung geplant")); }
-    else if (ist) {
-      const diff = soll ? ist - soll : null;
-      t.append(el("b", null, "Erledigt"),
-        el("small", null, T.de(ist) + " km" + (soll ? " von " + T.de(soll) + " geplant" : "") + (pace ? " · " + pace + " /km" : "")));
-      if (diff != null && Math.abs(diff) >= 0.5) t.append(el("small", "dim", (diff > 0 ? "+" : "") + T.de(Math.round(diff * 10) / 10) + " km zum Plan"));
-    } else {
-      t.append(el("b", null, "Offen"), el("small", null, isToday && soll ? "Noch kein Lauf erfasst. Falls schon gelaufen: Sync jetzt." : "Geplant"));
-    }
-    row.append(ring, t);
-    return row;
+  function rings(wd) {
+    const box = T.$("hRings"); box.replaceChildren();
+    const x = cur(wd);
+    let ws = 0, wi = 0; wd.forEach(y => { ws += y.soll; wi += y.ist; });
+    const units = []; wd.forEach(y => { if (y.p && isU(y.p[7])) units.push(T.kraftState(y.i, y.p[7]) === "gemacht"); });
+    const kd = units.filter(Boolean).length;
+    const items = [
+      { l: "Lauf", v: x.ist ? T.de(x.ist, x.ist >= 10 ? 0 : 1) : x.rest ? "–" : x.soll ? T.de(x.soll, 0) : "–", s: x.rest ? "Ruhetag" : x.soll ? (x.ist ? "von " + T.de(x.soll, 0) + " km" : "km geplant") : "", f: x.soll ? x.ist / x.soll : x.ist ? 1 : 0, c: x.ist ? "#2fbf71" : "#F25C1F", dim: !x.ist },
+      { l: "Woche", v: wi ? T.de(wi, wi >= 100 ? 0 : 1) : "0", s: ws ? "von " + Math.round(ws) + " km" : "km", f: ws ? wi / ws : 0, c: wi > ws * 1.1 && ws ? "#e8b13a" : "#F25C1F" },
+      { l: "Kraft", v: units.length ? kd + "/" + units.length : "–", s: "diese Woche", f: units.length ? kd / units.length : 0, c: units.length && kd === units.length ? "#2fbf71" : "#F25C1F" }
+    ];
+    items.forEach(it => {
+      const g = el("div", "rg"), w = el("div", "rw2");
+      w.append(ring(76, 6, it.f, it.c), el("b", "mono" + (it.dim ? " dim" : ""), it.v));
+      g.append(w, el("span", "rl", it.l), el("small", null, it.s));
+      box.append(g);
+    });
   }
 
-  function wkOf(d) { const k = T.key(d); for (let i = 0; i < 19; i++) if (T.weekDays(i).some(x => T.key(x) === k)) return i; return clampWk(); }
-  const isU = u => u === "A" || u === "B";
-  function kraftUnits(x) {
-    const P = T.byDate(S.plan), out = [];
-    if (x.p && isU(x.p[7])) out.push({ i: wkOf(x.d), u: x.p[7], d: x.d, late: false });
-    if (sel === 0) {
-      const i = clampWk();
-      T.weekDays(i).forEach(d => {
-        const key = T.key(d), p = P[key] || [];
-        if (d < T.today() && isU(p[7])) {
-          const st = T.kraftState(i, p[7]);
-          if (st !== "gemacht" && st !== "ausgefallen") out.push({ i, u: p[7], d, late: true });
-        }
-      });
-    }
+  function kraftUnits(x, wd) {
+    const out = [];
+    if (x.p && isU(x.p[7])) out.push({ i: x.i, u: x.p[7], d: x.d, late: false });
+    if (x.today) wd.forEach(y => {
+      if (y.past && y.p && isU(y.p[7])) { const st = T.kraftState(y.i, y.p[7]); if (st !== "gemacht" && st !== "ausgefallen") out.push({ i: y.i, u: y.p[7], d: y.d, late: true }); }
+    });
     return out;
   }
   function kraftRows(box, units) {
     units.forEach(k => {
       const st = T.kraftState(k.i, k.u), done = st === "gemacht";
-      const row = el("div", "tg"), t = el("div", "t");
+      const row = el("div", "kr"), t = el("div", "t");
       t.append(el("b", null, "Kraft " + k.u + (k.late ? " · " + dow(k.d) + " " + T.fmt(k.d) : "")),
         el("small", null, done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : k.late ? "Offen aus dieser Woche" : "Offen"));
+      const act = el("div", "ka");
+      if (st !== "ausgefallen" && !done) { const skip = el("button", "link", "Auslassen"); skip.type = "button"; skip.onclick = () => setK(k.i, k.u, "ausgefallen"); act.append(skip); }
       const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done));
-      sw.setAttribute("aria-label", "Kraft " + k.u + " gemacht");
-      sw.onclick = () => setK(k.i, k.u, done ? "" : "gemacht");
-      row.append(t, sw); box.append(row);
-      if (st !== "ausgefallen" && !done) {
-        const skip = el("button", "link", "Ausgelassen markieren"); skip.type = "button"; skip.onclick = () => setK(k.i, k.u, "ausgefallen");
-        box.append(skip);
-      }
+      sw.setAttribute("aria-label", "Kraft " + k.u + " gemacht"); sw.onclick = () => setK(k.i, k.u, done ? "" : "gemacht");
+      act.append(sw); row.append(t, act); box.append(row);
     });
   }
 
-  function hero() {
-    const list = days3(), box = T.$("hHero"), pill = T.$("hPill");
-    pill.replaceChildren();
-    list.forEach((x, k) => {
-      const b = el("button", null, k === 0 ? "Heute" : k === 1 ? "Morgen" : dow(x.d) + " " + T.fmt(x.d));
-      b.type = "button"; b.setAttribute("aria-pressed", String(k === sel));
-      b.onclick = () => { sel = k; hero(); };
-      pill.append(b);
-    });
-    const x = list[sel], p = x.p;
-    box.replaceChildren();
-    const lab = el("div", "lab", (sel === 0 ? "Heute" : sel === 1 ? "Morgen" : "Übermorgen") + " · " + dow(x.d) + " " + T.fmt(x.d));
-    box.append(lab);
+  function hero(wd) {
+    const x = cur(wd), p = x.p, box = T.$("hHero"); box.replaceChildren();
+    const when = x.today ? "Heute" : x.past ? "Vergangen" : T.key(x.d) === T.key(new Date(T.today().getTime() + 864e5)) ? "Morgen" : dow(x.d);
+    const lab = el("div", "lab", when + " · " + dow(x.d) + " " + T.fmt(x.d)); box.append(lab);
     if (!p) { box.append(el("div", "big", S.loaded ? "Noch nicht geplant" : "Lade Plan…")); if (S.error) box.append(el("p", "status err", S.error)); return; }
-    box.append(el("div", "big", p[4] || "Noch nicht geplant"));
-    const rest = REST.test(p[4] || ""), soll = T.num(p[5]);
-    if (!rest && soll) {
-      const km = el("div", "kmbig"); km.append(el("b", "mono", String(soll).replace(".", ",")), el("span", null, "km"));
-      box.append(km);
-    }
-    const ist = T.num(x.c[5]);
-    box.classList.toggle("is-done", !!ist && !rest);
-    box.append(statusRow(rest, soll, ist, x.c[7], sel === 0));
-    if (p[6]) box.append(el("p", null, p[6]));
-    const units = kraftUnits(x);
-    { let tot = 0, dn = 0;
-      if (!rest && soll) { tot++; if (ist) dn++; }
-      units.filter(k => !k.late).forEach(k => { tot++; if (T.kraftState(k.i, k.u) === "gemacht") dn++; });
-      if (tot) lab.textContent += " · " + dn + " von " + tot + " erledigt"; }
-
+    const top = el("div", "stop"), tl = el("div", "tl");
+    tl.append(el("div", "big", p[4] || "Noch nicht geplant"));
     const chips = el("div", "chips");
-    if (p[7]) chips.append(el("span", "chip", "Kraft " + p[7] + (p[7] === "C" ? " (ohne Fuß)" : "")));
     if (p[3]) chips.append(el("span", "chip", p[3]));
-    if (chips.childElementCount) box.append(chips);
+    if (p[7]) chips.append(el("span", "chip", "Kraft " + p[7] + (p[7] === "C" ? " (ohne Fuß)" : "")));
+    if (chips.childElementCount) tl.append(chips);
+    top.append(tl);
+    if (!x.rest && x.soll) { const km = el("div", "kmbig"); km.append(el("b", "mono", String(x.soll).replace(".", ",")), el("span", null, "km")); top.append(km); }
+    box.append(top, statusRow(x));
+    if (p[6]) box.append(el("p", "note", p[6]));
+    const units = kraftUnits(x, wd);
+    let tot = 0, dn = 0;
+    if (!x.rest && x.soll) { tot++; if (x.ist) dn++; }
+    units.filter(k => !k.late).forEach(k => { tot++; if (T.kraftState(k.i, k.u) === "gemacht") dn++; });
+    if (tot) lab.textContent += " · " + dn + " von " + tot + " erledigt";
     kraftRows(box, units);
     if (hint) box.append(el("p", "hint", hint));
-    const more = el("button", "link", "Warum und Details in der Woche"); more.type = "button"; more.onclick = () => T.go("woche");
-    box.append(more);
+    const more = el("button", "link more", "Warum und Details in der Woche"); more.type = "button"; more.onclick = () => T.go("woche"); box.append(more);
+    box.classList.toggle("is-done", !!x.ist && !x.rest);
   }
 
-  function body() {
-    const box = T.$("hBody"), c = T.byDate(S.checks)[T.key(T.today())] || [];
+  function statusRow(x) {
+    const row = el("div", "stat" + (x.rest ? " rest" : x.ist ? " done" : ""));
+    const ic = el("span", "ring"); ic.setAttribute("aria-hidden", "true");
+    ic.innerHTML = x.ist && !x.rest ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : x.rest ? '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>' : "";
+    const t = el("div", "st");
+    if (x.rest) t.append(el("b", null, "Ruhetag"), el("small", null, x.ist ? "Trotzdem erfasst: " + T.de(x.ist) + " km" : "Keine Laufbelastung geplant"));
+    else if (x.ist) {
+      const diff = x.soll ? x.ist - x.soll : null;
+      t.append(el("b", null, "Erledigt"), el("small", null, T.de(x.ist) + " km" + (x.soll ? " von " + T.de(x.soll) + " geplant" : "") + (x.c[7] ? " · " + x.c[7] + " /km" : "") + (diff != null && Math.abs(diff) >= 0.5 ? " · " + (diff > 0 ? "+" : "") + T.de(Math.round(diff * 10) / 10) + " km zum Plan" : "")));
+    } else if (x.past && x.soll) t.append(el("b", null, "Nicht erfasst"), el("small", null, "Kein Lauf in den Daten. Evtl. Sync oder Uhr."));
+    else t.append(el("b", null, "Offen"), el("small", null, x.today && x.soll ? "Noch kein Lauf erfasst. Falls schon gelaufen: Sync jetzt." : "Geplant"));
+    row.append(ic, t); return row;
+  }
+
+  function setK(i, u, status) {
+    S.kraftLog[T.wkId(i) + "-" + u] = { week: T.wkId(i), unit: u, status };
+    render();
+    T.setKraft(i, u, status).catch(e => { hint = T.api.msg(e) + " Der Haken ist noch nicht im Sheet."; render(); });
+  }
+
+  function body(wd) {
+    const x = cur(wd), box = T.$("hBody"), c = x.c || [];
     const f = v => { const t = String(v == null ? "" : v).trim(); return t ? t.replace(".", ",") : ""; };
     const tiles = [["Schlaf", f(c[14]), "h", ""], ["HRV", f(c[17]), "ms", f(c[23])], ["Ruhe-HF", f(c[22]), "bpm", f(c[24])]];
     box.replaceChildren();
-    box.append(el("div", "lab", "Körper heute"));
+    box.append(el("div", "lab", "Körper · " + dow(x.d) + " " + T.fmt(x.d)));
     const g = el("div", "bgrid");
     tiles.forEach(([n, v, u, d]) => {
       const t = el("div", "bt" + (v ? "" : " nodata"));
@@ -134,48 +156,35 @@
       if (v) t.append(el("small", "dim", u + (d ? " · Δ " + d : "")));
       g.append(t);
     });
-    box.append(g);
-    box.append(el("p", "hint", "Δ gegen den 28-Tage-Schnitt. Orientierung, kein Befund. Lücken bleiben Lücken."));
+    box.append(g, el("p", "hint", "Δ gegen den 28-Tage-Schnitt. Orientierung, kein Befund. Lücken bleiben Lücken."));
   }
 
-  function week() {
-    const i = clampWk(), box = T.$("hWeek"), P = T.byDate(S.plan), C = T.byDate(S.checks), now = T.key(T.today());
-    let soll = 0, ist = 0;
-    const dots = el("div", "wstrip");
-    T.weekDays(i).forEach((d, k) => {
-      const key = T.key(d), p = P[key] || [], c = C[key] || [], rest = REST.test(p[4] || ""), s = T.num(p[5]) != null ? T.num(p[5]) : (T.num(c[4]) || 0), a = T.num(c[5]);
-      soll += s; if (a) ist += a;
-      const cls = "wt" + (a ? " done" : "") + (key === now ? " today" : "") + (rest && !a ? " rest" : "");
-      const tile = el("button", cls); tile.type = "button"; tile.onclick = () => T.go("woche");
-      tile.append(el("small", null, T.DAYN[k]), el("span", "wd", String(d.getDate())));
-      const v = el("b", "mono", a ? T.de(a, a >= 10 ? 0 : 1) : rest ? "–" : s ? T.de(s, 0) : "");
-      if (!a && !rest && s && d >= T.today()) v.className = "mono plan";
-      tile.append(v, el("i", "mk", a ? "✓" : ""));
-      dots.append(tile);
+  function week(wd) {
+    const box = T.$("hWeek"); box.replaceChildren();
+    let soll = 0, ist = 0, mx = 1; wd.forEach(y => { soll += y.soll; ist += y.ist; mx = Math.max(mx, y.soll, y.ist); });
+    const head = el("div", "wh"); head.append(el("div", "lab", T.wkId(wd[0].i) + " · km pro Tag"), el("b", "mono", T.de(ist) + " / " + Math.round(soll) + " km"));
+    const bars = el("div", "bars"), sx = cur(wd);
+    wd.forEach(y => {
+      const col = el("button", "bc" + (y.key === sx.key ? " sel" : "") + (y.today ? " today" : "")); col.type = "button";
+      const v = y.ist || y.soll, area = el("div", "ba");
+      const plan = el("i", "bp"); plan.style.height = Math.round(y.soll / mx * 100) + "%";
+      const act = el("i", "bi"); act.style.height = Math.round(y.ist / mx * 100) + "%";
+      area.append(plan, act);
+      col.append(el("small", "bv" + (y.ist ? " ok" : ""), v ? T.de(v, v >= 10 ? 0 : 1) : ""), area, el("small", "bd", T.DAYN[y.k]));
+      col.onclick = () => { selKey = y.key; render(); };
+      bars.append(col);
     });
-    box.replaceChildren();
-    box.append(el("div", "lab", T.wkId(i) + " · diese Woche"));
-    const km = el("div", "kmbig"); km.append(el("b", "mono", ist ? T.de(ist) : "0"), el("span", null, soll ? "von " + Math.round(soll) + " km" : "km"));
-    box.append(km);
-    const ticks = el("div", "ticks"); ticks.setAttribute("aria-hidden", "true");
-    const N = 40, scale = Math.max(soll, ist) || 1, on = Math.round(ist / scale * N), sm = soll && ist > soll ? Math.round(soll / scale * N) : -1;
-    for (let n = 0; n < N; n++) ticks.append(el("i", (n < on ? "on" : "") + (n === sm - 1 ? " sollmark" : "")));
-    box.append(ticks, dots);
-    if (soll && ist > soll * 1.1) box.append(el("p", "hint", "Über dem Soll. Wochenumfänge sind Obergrenzen, versäumte oder zusätzliche Kilometer werden nicht ausgeglichen."));
+    box.append(head, bars);
+    if (soll && ist > soll * 1.1) box.append(el("p", "hint", "Über dem Soll. Wochenumfänge sind Obergrenzen, zusätzliche Kilometer werden nicht ausgeglichen."));
   }
 
-  function setK(i, u, status) {
-    S.kraftLog[T.wkId(i) + "-" + u] = { week: T.wkId(i), unit: u, status };
-    hero();
-    T.setKraft(i, u, status).catch(e => { hint = T.api.msg(e) + " Der Haken ist noch nicht im Sheet."; hero(); });
-  }
+  function render() { if (!root) return; const wd = weekData(); strip(wd); rings(wd); hero(wd); body(wd); week(wd); }
 
   function update() {
     if (!root) return;
-    const t = new Date();
-    T.$("hDate").textContent = t.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-    hint = "";
-    hero(); body(); week();
+    T.$("hDate").textContent = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    hint = ""; selKey = T.key(T.today());
+    render();
   }
 
   T.register({ id: "heute", label: "Heute", init, update });
