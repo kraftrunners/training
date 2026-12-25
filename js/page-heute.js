@@ -27,6 +27,26 @@
     return [0, 1, 2].map(k => { const d = addDays(t, k), key = T.key(d); return { d, key, p: P[key] || null, c: C[key] || [] }; });
   }
 
+  function statusRow(rest, soll, ist, pace, isToday) {
+    const row = el("div", "stat" + (rest ? " rest" : ist ? " done" : ""));
+    const ring = el("span", "ring"); ring.setAttribute("aria-hidden", "true");
+    ring.innerHTML = ist && !rest
+      ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : rest ? '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>' : "";
+    const t = el("div", "st");
+    if (rest) { t.append(el("b", null, "Ruhetag"), el("small", null, ist ? "Trotzdem erfasst: " + T.de(ist) + " km" : "Keine Laufbelastung geplant")); }
+    else if (ist) {
+      const diff = soll ? ist - soll : null;
+      t.append(el("b", null, "Erledigt"),
+        el("small", null, T.de(ist) + " km" + (soll ? " von " + T.de(soll) + " geplant" : "") + (pace ? " · " + pace + " /km" : "")));
+      if (diff != null && Math.abs(diff) >= 0.5) t.append(el("small", "dim", (diff > 0 ? "+" : "") + T.de(Math.round(diff * 10) / 10) + " km zum Plan"));
+    } else {
+      t.append(el("b", null, "Offen"), el("small", null, isToday && soll ? "Noch kein Lauf erfasst. Falls schon gelaufen: Sync jetzt." : "Geplant"));
+    }
+    row.append(ring, t);
+    return row;
+  }
+
   function hero() {
     const list = days3(), box = T.$("hHero"), pill = T.$("hPill");
     pill.replaceChildren();
@@ -47,7 +67,8 @@
       box.append(km);
     }
     const ist = T.num(x.c[5]);
-    if (ist) box.append(el("p", "callout", "Schon erfasst: " + T.de(ist) + " km" + (x.c[7] ? " bei " + x.c[7] + " /km" : "") + "."));
+    box.classList.toggle("is-done", !!ist && !rest);
+    box.append(statusRow(rest, soll, ist, x.c[7], sel === 0));
     if (p[6]) box.append(el("p", null, p[6]));
     const chips = el("div", "chips");
     if (p[7]) chips.append(el("span", "chip", "Kraft " + p[7] + (p[7] === "C" ? " (ohne Fuß)" : "")));

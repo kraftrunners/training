@@ -68,3 +68,16 @@
 #kMode{display:flex;flex-wrap:nowrap;gap:2px;background:rgba(0,0,0,.32);border:1px solid var(--glass-line);border-radius:999px;padding:4px}
 #kMode button{flex:1;border:0;background:none;min-height:42px;font-size:12.5px;font-weight:600;color:var(--muted);padding:0 4px;border-radius:999px}
 #kMode button[aria-pressed="true"],#kMode button.on{background:rgba(255,255,255,.14);color:#fff}
+
+/* Statuszeile Heute (v1.25) */
+.stat{display:flex;align-items:center;gap:14px;margin:12px 0 4px}
+.stat .ring{flex:none;width:44px;height:44px;border-radius:50%;border:2.5px solid rgba(255,255,255,.28);display:grid;place-items:center;color:#fff}
+.stat .ring svg{width:26px;height:26px}
+.stat.done .ring{background:#2fbf71;border-color:#2fbf71;color:#07140d}
+.stat.rest .ring{border-style:dashed}
+.stat .st{display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat .st b{font:700 20px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.stat.done .st b{color:#5fe39b}
+.stat .st small{font-size:14px;opacity:.8}
+.stat .st small.dim{opacity:.55}
+#hHero.is-done{border-color:rgba(47,191,113,.45)}
