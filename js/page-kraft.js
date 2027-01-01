@@ -33,16 +33,19 @@
   // Angepasste Einheit für einen Tag: neue Beinübungen plus Oberkörper und Rumpf aus dem Grundprogramm mit 2 Sätzen
   const LEG = ["quad", "hamstring", "waden", "soleus", "adduktoren"];
   const isLeg = n => (T.EX[n].m || []).some(k => LEG.includes(k));
+  // Zusatz "(ohne Gym)" am Tag: nur Plank und Side Plank statt Oberkörper an Geräten
+  const HOME = ["Plank", "Side Plank"];
   function dayPlan(plan, u, key) {
     if (!plan.adj || !plan[u]) return null;
-    const d = key.slice(8, 10) + "." + key.slice(5, 7) + ".", out = [];
+    const d = key.slice(8, 10) + "." + key.slice(5, 7) + ".", out = []; let home = false;
     plan.adj.items.forEach(x => {
       const i = x.days.indexOf(d); if (i < 0) return;
       const m = /^\s*\(([^)]+)\)/.exec(x.days.slice(i + d.length));
+      if (m && /ohne Gym/i.test(m[1])) home = true;
       out.push({ name: x.name, info: (m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) + " · " : "") + x.info });
     });
     if (!out.length) return null;
-    return out.concat(plan[u].filter(x => !isLeg(x.name)).map(x => ({ name: x.name, info: x.info.replace(/\b\d(?:-\d)?×/, "2×") })));
+    return Object.assign(out.concat(plan[u].filter(x => home ? HOME.includes(x.name) : !isLeg(x.name)).map(x => ({ name: x.name, info: x.info.replace(/\b\d(?:-\d)?×/, "2×") }))), { home });
   }
   const dayOf = key => new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10));
   const wkOf = key => { const d = dayOf(key); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 10, 9)) / 864e5 / 7); };
@@ -96,7 +99,7 @@
         });
         hero.append(ch);
       }
-      if (day) hero.append(el("p", "note", "Angepasst: neue Beinübungen, 2 Sätze, keine Sprünge."));
+      if (day) hero.append(el("p", "note", list_.home ? "Angepasst: kurze Einheit ohne Gym, 2 Sätze." : "Angepasst: neue Beinübungen, 2 Sätze, keine Sprünge."));
       if (plan.adj.rule) hero.append(el("p", "hint", plan.adj.rule.replace(/^Regeln?:\s*/i, "")));
     }
 
