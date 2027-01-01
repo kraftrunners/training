@@ -1,24 +1,58 @@
 (function () {
   const T = window.TSP, el = T.el, S = T.S;
-  let root, sess = "A", hint = "";
+  let root, sess = "A", hint = "", pick = null; // pick: gewählter Tag (Schlüssel), "base" oder null für automatisch
   const norm = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
   const EXN = () => Object.keys(T.EX).reduce((o, k) => (o[norm(k)] = k, o), {});
   function sheetPlan() {
-    const map = EXN(), out = { A: [], B: [] }; let cur = null;
+    const map = EXN(), out = { A: [], B: [], adj: null }; let cur = null;
     (S.kraftSheet || []).forEach(r => {
       const joined = (r || []).join(" ");
+      // Block "KRAFT BIS … (gilt bis TT.MM.JJJJ)": Beinübungen für einzelne Tage, Spalte E nennt die Tage
+      if (/^\s*Kraft bis\b/i.test((r || [])[0] || "")) {
+        const u = /gilt bis (\d{1,2}\.\d{1,2}\.\d{4})/i.exec(joined), until = u && T.pd(u[1]);
+        out.adj = { title: String(r[0]).replace(/\s*\(gilt bis.*$/i, ""), until, rule: "", items: [] }; cur = "adj"; return;
+      }
+      if (cur === "adj") {
+        const name = map[norm(r[1])];
+        if (name) { out.adj.items.push({ name, info: [r[2], r[3], r[5]].filter(Boolean).join(" · "), days: r[4] || "" }); return; }
+        if (/^Regel/i.test(r[0] || "")) { out.adj.rule = r[0]; return; }
+      }
       const m = /(?:STR|Kraft)\s*([AB])\b/i.exec(joined);
       let hit = null; (r || []).forEach(c => { if (map[norm(c)]) hit = map[norm(c)]; });
       if (m && !hit) { cur = m[1].toUpperCase(); return; }
-      if (hit && cur) { const rest = (r || []).filter(c => c && map[norm(c)] !== hit && norm(c) !== norm(hit)).join(" · "); out[cur].push({ name: hit, info: rest }); }
+      if (hit && cur && cur !== "adj") { const rest = (r || []).filter(c => c && map[norm(c)] !== hit && norm(c) !== norm(hit)).join(" · "); out[cur].push({ name: hit, info: rest }); }
     });
     if (!out.A.length && !out.B.length) {
       out.A = ["Kniebeuge (Back Squat)", "Kreuzheben", "Ausfallschritt rückwärts", "Wadenheben (Multipresse)", "Pogo Hops", "Side Hops", "Countermovement Jumps (Box)", "Plank", "Side Plank"].map(n => ({ name: n, info: "" }));
       out.B = ["Latzug", "Klimmzüge", "Beinbeuger (Leg Curls)", "Leg Extension (liegend)", "Soleus-Wadenheben einbeinig", "Kabelrudern V-Griff", "Military Press"].map(n => ({ name: n, info: "" }));
       out.fallback = true;
     }
+    if (out.adj && (!out.adj.until || out.adj.until < T.today())) out.adj = null;
     return out;
   }
+  // Angepasste Einheit für einen Tag: neue Beinübungen plus Oberkörper und Rumpf aus dem Grundprogramm mit 2 Sätzen
+  const LEG = ["quad", "hamstring", "waden", "soleus", "adduktoren"];
+  const isLeg = n => (T.EX[n].m || []).some(k => LEG.includes(k));
+  function dayPlan(plan, u, key) {
+    if (!plan.adj || !plan[u]) return null;
+    const d = key.slice(8, 10) + "." + key.slice(5, 7) + ".", out = [];
+    plan.adj.items.forEach(x => {
+      const i = x.days.indexOf(d); if (i < 0) return;
+      const m = /^\s*\(([^)]+)\)/.exec(x.days.slice(i + d.length));
+      out.push({ name: x.name, info: (m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) + " · " : "") + x.info });
+    });
+    if (!out.length) return null;
+    return out.concat(plan[u].filter(x => !isLeg(x.name)).map(x => ({ name: x.name, info: x.info.replace(/\b\d(?:-\d)?×/, "2×") })));
+  }
+  const dayOf = key => new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10));
+  const wkOf = key => { const d = dayOf(key); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 10, 9)) / 864e5 / 7); };
+  // Tage dieser Woche und danach, an denen die Einheit im Plan steht und angepasst ist
+  function adjDays(plan, u) {
+    const P = T.byDate(S.plan), from = T.curIdx();
+    return Object.keys(P).sort().filter(k => P[k][7] === u && wkOf(k) >= from && dayPlan(plan, u, k));
+  }
+  T.kraftAdjusted = key => { const p = T.byDate(S.plan)[key]; return p && p[7] ? dayPlan(sheetPlan(), p[7], key) : null; };
+  T.openKraft = (u, key) => { if (u === "A" || u === "B") sess = u; pick = key || null; const k = T.pages.kraft; if (document.getElementById("view-kraft")) k._dirty = true; T.go("kraft"); };
   function init(r) {
     root = r;
     root.innerHTML = `
@@ -38,23 +72,38 @@
   function update() {
     if (!root) return;
     const plan = sheetPlan(), tabs = T.$("kTabs"); tabs.replaceChildren();
-    ["A", "B"].forEach(k => { const b = el("button", null, "Kraft " + k + (k === "A" ? " · Di" : " · Do")); b.type = "button"; b.setAttribute("aria-pressed", String(k === sess)); b.onclick = () => { sess = k; update(); }; tabs.append(b); });
+    ["A", "B"].forEach(k => { const b = el("button", null, "Kraft " + k + (k === "A" ? " · Di" : " · Do")); b.type = "button"; b.setAttribute("aria-pressed", String(k === sess)); b.onclick = () => { sess = k; pick = null; update(); }; tabs.append(b); });
+    const days = adjDays(plan, sess), day = pick === "base" ? null : days.includes(pick) ? pick : days[0] || null;
+    const list_ = day ? dayPlan(plan, sess, day) : plan[sess];
     T.$("kTitle").textContent = "Kraft " + sess;
     T.$("kHint").textContent = plan.fallback ? "Hinweis: Übungsliste aus dem Standardprogramm, der Tab Kraft konnte nicht gelesen werden." : "Übungen und Sätze aus dem Tab Kraft im Sheet.";
-    const wk = Math.max(0, Math.min(18, T.curIdx())), st = T.kraftState(wk, sess), done = st === "gemacht", hero = T.$("kHero");
+    const wk = day ? wkOf(day) : Math.max(0, Math.min(18, T.curIdx())), st = T.kraftState(wk, sess), done = st === "gemacht", hero = T.$("kHero");
     hero.replaceChildren();
-    hero.append(el("div", "lab", T.wkId(wk) + " · diese Woche"), el("div", "big", done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : "Offen"));
-    const row = el("div", "tg"), t = el("div", "t"); t.append(el("b", null, "Kraft " + sess + " gemacht"), el("small", null, plan[sess].length + " Übungen"));
+    hero.append(el("div", "lab", day ? T.wkId(wk) + " · " + T.DAYN[(dayOf(day).getDay() + 6) % 7] + " " + T.fmt(dayOf(day)) : T.wkId(wk) + " · diese Woche"), el("div", "big", done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : "Offen"));
+    const row = el("div", "tg"), t = el("div", "t"); t.append(el("b", null, "Kraft " + sess + " gemacht"), el("small", null, list_.length + " Übungen"));
     const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done)); sw.setAttribute("aria-label", "Kraft " + sess + " gemacht");
     sw.onclick = () => setK(wk, sess, done ? "" : "gemacht");
     row.append(t, sw); hero.append(row);
     if (st !== "ausgefallen" && !done) { const sk = el("button", "link", "Ausgelassen markieren"); sk.type = "button"; sk.onclick = () => setK(wk, sess, "ausgefallen"); hero.append(sk); }
     if (hint) hero.append(el("p", "hint err", hint));
+    if (plan.adj) {
+      const planned = T.weekDays(wk).some(d => (T.byDate(S.plan)[T.key(d)] || [])[7] === sess);
+      if (!day && !planned) hero.append(el("p", "note", "Kraft " + sess + " steht diese Woche nicht im Plan. Unten siehst du das Grundprogramm."));
+      if (days.length) {
+        const ch = el("div", "chips"); ch.setAttribute("role", "group"); ch.setAttribute("aria-label", "Version wählen");
+        days.map(k => [k, T.DAYN[(dayOf(k).getDay() + 6) % 7] + " " + T.fmt(dayOf(k))]).concat([["base", "Grundprogramm"]]).forEach(([k, t]) => {
+          const b = el("button", "chip kday", t); b.type = "button"; b.setAttribute("aria-pressed", String(k === (day || "base"))); b.onclick = () => { pick = k; update(); }; ch.append(b);
+        });
+        hero.append(ch);
+      }
+      if (day) hero.append(el("p", "note", "Angepasst: neue Beinübungen, 2 Sätze, keine Sprünge."));
+      if (plan.adj.rule) hero.append(el("p", "hint", plan.adj.rule.replace(/^Regeln?:\s*/i, "")));
+    }
 
     const list = T.$("kList"); list.replaceChildren();
-    plan[sess].forEach(({ name, info }, n) => {
+    list_.forEach(({ name, info }, n) => {
       const ex = T.EX[name]; if (!ex) return;
-      const d = el("details", "ex-acc"), key = sess + name; d.open = opened.has(key);
+      const d = el("details", "ex-acc"), key = sess + (day || "") + name; d.open = opened.has(key);
       const sm = el("summary"); sm.append(el("span", "no mono", String(n + 1).padStart(2, "0")), el("span", "nm", name), el("span", "go", "›"));
       d.append(sm);
       const inner = el("div", "inner"); d.append(inner);

@@ -89,6 +89,11 @@
     sideplank: { cy: .45, h: 1.6, name: "Side Plank", dur: 1500, hold: 250, view: "front", keys: [P({ roll: -62, abdL: 90, heel: 0, sh: 0, grounds: "hands" }), P({ roll: -76, abdL: 90, heel: 0, sh: 0, grounds: "hands" })] },
     legext: { name: "Leg Extension", dur: 1500, hold: 300, view: "side", props: [box(.36, -.02, .12, .5), box(.62, -.28, .6, .08)], keys: [P({ lean: -12, hip: 76, y: .50, knee: 95, sh: 20, el: 70 }), P({ lean: -12, hip: 76, y: .50, knee: 5, sh: 20, el: 70 })] },
     legcurl: { name: "Beinbeuger Leg Curl", dur: 1500, hold: 300, view: "side", props: [box(.50, .22, .08, 1.3)], keys: [P({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }), P({ lean: 90, hip: 0, y: .60, knee: 125, sh: 95, el: 10 })] },
+    legcurl1: { name: "Beinbeuger einbeinig", dur: 1500, hold: 300, view: "side", props: [box(.50, .22, .08, 1.3)], keys: [P({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }), Q({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }, { kneeL: 120 }), P({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }), Q({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }, {}, { kneeR: 120 })] },
+    rdl: { name: "Rumänisches Kreuzheben mit Kurzhanteln", dur: 1700, hold: 250, view: "side", props: [{ t: "db" }], keys: [P({ lean: 3, hipY: .785, az: .02, sh: 6, el: 4 }), P({ lean: 62, hipY: .74, az: .17, sh: 0, el: 4 })] },
+    brueckebank: { cy: .45, h: 1.7, cz: .2, name: "Brücke mit Fersen auf der Bank", dur: 1500, hold: 1200, view: "side", props: [box(.14, .96, .42, .34)], keys: [P({ lean: -114, hip: 0, knee: 20, heel: -84, sh: 92, el: 4, grounds: "back" }), P({ lean: -116, hip: -4, knee: 20, heel: -84, sh: 92, el: 4, grounds: "back" })] },
+    stepdown: { cy: .9, h: 2.1, name: "Step-down", dur: 1700, hold: 250, view: "side", props: [{ t: "box", y: R.floor + .09, z: .08, h: .18, dpt: .34, w: .3, x: -.12 }], keys: [Q({ lean: 3, hipY: .965, sh: 30, el: 15 }, { azL: .16, ayL: .24 }, { azR: .02, ayR: .18 }), Q({ lean: 14, hipY: .75, sh: 45, el: 15 }, { azL: .30, ayL: .03, heelL: -14 }, { azR: .08, ayR: .18 })] },
+    legpress: { cy: .7, h: 1.9, cz: .2, name: "Beinpresse", dur: 1700, hold: 250, view: "side", props: [{ t: "box", y: .24, z: -.02, h: .10, dpt: .42 }, { t: "box", y: .56, z: -.38, h: .80, dpt: .08, rx: -40 }, { t: "feet" }], keys: [P({ lean: -40, hip: 78, knee: 14, y: .42, heel: -52, sh: 0, el: 30 }), P({ lean: -40, hip: 112, knee: 92, y: .42, heel: -52, sh: 0, el: 30 })] },
     "test-bruecke": { cy: .45, h: 1.5, cz: .1, name: "Einbeinige Brücke", dur: 1400, hold: 250, view: "side", keys: [Q({ lean: -92, sh: 90, el: 6, grounds: "back" }, { hipL: 23, kneeL: 0 }, { hipR: 23, kneeR: 115 }), Q({ lean: -122, sh: 90, el: 6, grounds: "back" }, { hipL: -28, kneeL: 0 }, { hipR: -28, kneeR: 92 })] },
     "test-rdl": { name: "Einbeiniges Rumänisches Kreuzheben", dur: 1500, hold: 250, view: "side", keys: [Q({ lean: 3, sh: 0, el: 6 }, { hipL: 3, kneeL: 0 }, { hipR: 3, kneeR: 8 }), Q({ lean: 76, sh: 0, el: 6 }, { hipL: 0, kneeL: 0 }, { hipR: 76, kneeR: 10 })] }
   };
@@ -137,8 +142,10 @@
     (ex.props || []).forEach(pr => {
       let o = null;
       if (pr.t === "bar") { o = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, 1.7, 12), mat); c.rotation.z = Math.PI / 2; o.add(c); if (pr.plates > .01) [-.62, .62].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(pr.plates * .7, pr.plates * .7, .045, 28), plateM); p.rotation.z = Math.PI / 2; p.position.x = x; o.add(p); }); }
-      else if (pr.t === "box") { o = new THREE.Mesh(new THREE.BoxGeometry(.7, pr.h, pr.dpt), mat); o.position.set(0, pr.y, pr.z); o.userData.fixed = true; }
+      else if (pr.t === "box") { o = new THREE.Mesh(new THREE.BoxGeometry(pr.w || .7, pr.h, pr.dpt), mat); o.position.set(pr.x || 0, pr.y, pr.z); o.rotation.x = (pr.rx || 0) * d; o.userData.fixed = true; }
       else if (pr.t === "pbar") { o = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1.3, 12), mat); c.rotation.z = Math.PI / 2; o.add(c); const br = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .9), mat); br.position.z = -.45; o.add(br); o.position.set(0, pr.y, pr.z); o.userData.fixed = true; }
+      else if (pr.t === "db") { o = new THREE.Group(); [1, -1].forEach(() => { const h = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .2, 10), mat); c.rotation.z = Math.PI / 2; h.add(c); [-.09, .09].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .06, 20), dark); p.rotation.z = Math.PI / 2; p.position.x = x; h.add(p); }); o.add(h); }); }
+      else if (pr.t === "feet") { o = new THREE.Mesh(new THREE.BoxGeometry(.6, .5, .04), mat); }
       else if (pr.t === "cable") { o = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1, 6), dark); }
       if (o) { o.userData.pr = pr; g.add(o); }
     });
@@ -149,6 +156,8 @@
     S.props.children.forEach(o => {
       const pr = o.userData.pr;
       if (pr.t === "bar") { const v = pr.at === "hands" ? hand() : new THREE.Vector3(0, .43, -.07).applyMatrix4(S.bones[I.spine].matrixWorld); o.position.set(0, v.y, v.z); }
+      if (pr.t === "db") [[1, I.farmL], [-1, I.farmR]].forEach(([s, b], i) => o.children[i].position.set(s * .055, -.31, .02).applyMatrix4(S.bones[b].matrixWorld));
+      if (pr.t === "feet") { const f = S.bones[I.footL]; o.position.set(0, -.095, .05).applyMatrix4(f.matrixWorld); o.position.x = 0; f.getWorldQuaternion(o.quaternion); o.rotateX(Math.PI / 2); }
       if (pr.t === "cable") { const h = hand(), a = new THREE.Vector3(0, pr.from[0], pr.from[1]), dir = h.clone().sub(a), L = dir.length(); o.scale.set(1, L, 1); o.position.copy(a).add(h).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); }
     });
   }

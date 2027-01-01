@@ -88,6 +88,7 @@
       const row = el("div", "kr"), t = el("div", "t");
       t.append(el("b", null, "Kraft " + k.u + (k.late ? " · " + dow(k.d) + " " + T.fmt(k.d) : "")),
         el("small", null, done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : k.late ? "Offen aus dieser Woche" : "Offen"));
+      const see = el("button", "link kex", "Übungen ansehen"); see.type = "button"; see.onclick = () => T.openKraft(k.u, T.key(k.d)); t.append(see);
       const act = el("div", "ka");
       if (st !== "ausgefallen" && !done) { const skip = el("button", "link", "Auslassen"); skip.type = "button"; skip.onclick = () => setK(k.i, k.u, "ausgefallen"); act.append(skip); }
       const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done));

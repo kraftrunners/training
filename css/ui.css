@@ -189,3 +189,7 @@ h1,.head h1,.headrow h1{font-size:30px}
 .bc.sel .bd{color:#fff}.bc.sel .ba{outline:1.5px solid rgba(255,255,255,.7)}
 .bc.today .bd{color:var(--accent)}
 .more{font-size:12.5px;min-height:26px;text-decoration:none;color:var(--accent);text-align:left;padding:0}
+/* Kraft: Tag oder Grundprogramm wählen */
+.kday{min-height:44px;cursor:pointer}
+.kday[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.kr .kex{display:block;padding:6px 0;text-align:left;min-height:36px}
