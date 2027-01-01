@@ -12,7 +12,7 @@
   function init(r) {
     root = r;
     root.innerHTML = `<header class="head"><h1>Körper</h1></header><section class="card">
-      <p class="hint">Ein Finger dreht, zwei Finger zoomen und verschieben (Maus: Rad zoomt, rechte Taste verschiebt). Tippe auf einen Muskel oder eine Struktur. Mit dem Schalter siehst du Muskeln einzeln, als zusammenhängende Kette oder Sehnen und Bänder.</p>
+      <p class="hint">Tippe auf einen Muskel oder eine Sehne.</p>
       <div class="row" id="kMode" role="group" aria-label="Ansicht"></div>
       <div class="row" id="kLayers" role="group" aria-label="Ebenen" hidden></div>
       <div class="kgrid"><div><div class="stage" id="stage"><div class="lbl" id="kLbl" hidden></div><div class="msg" id="kMsg">Lade 3D-Modell…</div>
@@ -20,8 +20,9 @@
         <div class="tools" id="kTools"></div></div>
         <div id="kInfo" class="card"><p class="hint">Noch nichts gewählt.</p></div></div>
       <h2 id="kListH"></h2><div class="glist" id="gList"></div>
+      <details class="fold"><summary><span class="nm">Bedienung und Quellen</span><span class="go">›</span></summary><div class="inner"><p class="hint">Ein Finger dreht, zwei Finger zoomen und verschieben (Maus: Rad zoomt, rechte Taste verschiebt).</p>
       <p class="hint">Sehnen und Bänder: Modell aus Z-Anatomy (Gauthier Kervyn, CC BY SA 4.0) auf Basis von BodyParts3D (© DBCLS, CC BY SA 2.1 Japan), vereinfacht und von mir zusammengestellt. Patellasehne und die seitlichen Bänder des Sprunggelenks fehlen im Quellmodell und sind schematisch ergänzt. Die Texte sind Lernhilfen, keine medizinische Beratung.</p>
-      <p class="hint">3D-Modell Muskeln: BodyParts3D (© DBCLS, CC BY SA 2.1 Japan) und Z-Anatomy (Gauthier Kervyn, CC BY SA 4.0), aufbereitet im Projekt Body Explorer, von mir neu ausgerichtet und komprimiert. Das Modell steht weiter unter CC BY SA.</p></section>`;
+      <p class="hint">3D-Modell Muskeln: BodyParts3D (© DBCLS, CC BY SA 2.1 Japan) und Z-Anatomy (Gauthier Kervyn, CC BY SA 4.0), aufbereitet im Projekt Body Explorer, von mir neu ausgerichtet und komprimiert. Das Modell steht weiter unter CC BY SA.</p></div></details></section>`;
     const md = T.$("kMode");
     [["muscle", "Einzelne Muskeln"], ["chain", "Zusammenhängende Gruppen"], ["struct", "Sehnen und Bänder"]].forEach(([k, t]) => { const b = el("button", null, t); b.dataset.m = k; b.onclick = () => setMode(k); md.append(b); });
     const ly = T.$("kLayers");
@@ -92,12 +93,11 @@
     box.append(el("h2", null, s.n));
     const chips = el("div", "chips"); chips.append(el("span", "chip", s.t), el("span", "chip", T.STRUCT_REGIONS.find(q => q[0] === s.r)[1])); box.append(chips);
     if (paired) { const row = el("div", "row"); ["l", "r"].forEach(sd => { const b = el("button", curS.side === sd ? "on" : "", sd === "l" ? "Links" : "Rechts"); b.onclick = () => chooseS(curS.id, sd); row.append(b); }); box.append(row); }
-    const f = el("dl", "facts"); const add = (t, v) => { const d = el("div"); d.append(el("dt", null, t), el("dd", null, v)); f.append(d); };
+    const f = el("div", "infof"); const add = (t, v) => f.append(T.fold(t, "", [v], "b-" + t));
     add("Was ist das", s.info); add("Beim Laufen", s.run); add("Warnzeichen und Vorbeugung", s.watch); add("Fachbegriff", s.la); if (s.note) add("Hinweis zum Modell", s.note);
-    box.append(f);
     const p = el("div", "callout"); p.append(el("strong", null, "Für dich" + (paired ? (curS.side === "l" ? " (links)" : " (rechts)") : "") + ":"));
     pl.forEach(t => p.append(el("p", null, t)));
-    box.append(p, el("p", "hint", "Persönliche Hinweise nutzen deine Angaben und Daten. Das sind Einschätzungen, keine Diagnose. Bei anhaltendem Schmerz zum Physio oder in die Sportmedizin."));
+    box.append(p, f, el("p", "hint", "Einschätzungen aus deinen Daten, keine Diagnose. Bei anhaltendem Schmerz zum Physio oder in die Sportmedizin."));
   }
   function render() {
     root.querySelectorAll("#kMode button").forEach(b => { b.className = b.dataset.m === mode ? "on" : ""; b.setAttribute("aria-pressed", String(b.dataset.m === mode)); });
@@ -128,20 +128,19 @@
     const more = el("button", null, "Mehr Details"); more.onclick = () => box.scrollIntoView({ behavior: "smooth", block: "start" }); tip.append(more);
     box.append(el("h2", null, title));
     const row = el("div", "row"); ["l", "r"].forEach(s => { const b = el("button", cur.side === s ? "on" : "", s === "l" ? "Links" : "Rechts"); b.onclick = () => choose(cur.id, s); row.append(b); }); box.append(row);
-    const f = el("dl", "facts"); const add = (t, v) => { const d = el("div"); d.append(el("dt", null, t), el("dd", null, v)); f.append(d); };
+    const f = el("div", "infof"); const add = (t, v) => f.append(T.fold(t, "", [v], "b-" + t));
     if (!cm) {
       add("Beim Laufen", m.i || grp.info); add("Gehört zur Gruppe", grp.name + ". " + grp.info); add("Wichtig für TSP", grp.need); add("Training", grp.train);
-      if (ch) { const d = el("div"); d.append(el("dt", null, "Gehört zur Kette")); const dd = el("dd"); const b = el("button", null, ch.name); b.onclick = () => setMode("chain"); dd.append(b, document.createTextNode(" Diese Muskeln arbeiten zusammen und werden zusammen trainiert.")); d.append(dd); f.append(d); }
+      if (ch) { const dd = el("p"); const b = el("button", null, ch.name); b.onclick = () => setMode("chain"); dd.append(b, document.createTextNode(" Diese Muskeln arbeiten zusammen und werden zusammen trainiert.")); f.append(T.fold("Gehört zur Kette", "", [dd], "b-kette")); }
     } else {
       add("Warum zusammen", ch.text); add("Training zusammen", ch.train);
-      const d = el("div"); d.append(el("dt", null, "Muskeln in der Kette")); const dd = el("dd");
-      members(m.c).forEach(q => { const b = el("button", "chip", q.n.split(" (")[0]); b.onclick = () => { mode = "muscle"; if (body) body.setColor("muscle"); choose(q.id, cur.side); }; dd.append(b, document.createTextNode(" ")); });
-      d.append(dd); f.append(d);
+      const dd = el("div", "chips");
+      members(m.c).forEach(q => { const b = el("button", "chip", q.n.split(" (")[0]); b.onclick = () => { mode = "muscle"; if (body) body.setColor("muscle"); choose(q.id, cur.side); }; dd.append(b); });
+      f.append(T.fold("Muskeln in der Kette", "", [dd], "b-muskeln"));
     }
-    box.append(f);
     const p = el("div", "callout"); p.append(el("strong", null, "Für dich" + (cur.side === "l" ? " (links)" : " (rechts)") + ":"));
     pl.forEach(([g, t]) => { const q = el("p"); if (g) q.append(el("b", null, g + ": ")); q.append(document.createTextNode(t)); p.append(q); });
-    box.append(p, el("p", "hint", "Persönliche Hinweise nutzen deine Angaben und Daten. Das sind Einschätzungen, keine Diagnose."));
+    box.append(p, f, el("p", "hint", "Einschätzungen aus deinen Daten, keine Diagnose."));
   }
   async function show() {
     if (T.focusMuscle) { const id = T.focusMuscle, mm = T.MUSC.find(q => q.g === id); T.focusMuscle = null; if (mm) { if (mode === "struct") { mode = "muscle"; if (bodyS) bodyS.setActive(false); } cur = { id: mm.id, side: "l" }; render(); } }

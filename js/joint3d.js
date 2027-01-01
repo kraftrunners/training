@@ -3,7 +3,7 @@
   const T = window.TSP;
   const VIEWS = { vorne: [0, .08], hinten: [Math.PI, .08], seite: [Math.PI / 2, .08], schraeg: [Math.PI * .22, .14] };
   const DEF = { target: [0, .52, -.03], dist: 2.55 };
-  const BONE = 0xcbc1a8, CTX = 0xcf948a, GREY = 0xb9b9b9, HI = 0x9bdc1f;
+  const BONE = 0xcbc1a8, CTX = 0xcf948a, GREY = 0xb9b9b9, HI = 0xb4cc85;
 
   async function mount(host, opt) {
     const data = await T.Anatomy.load(opt.onProgress, "joints");
@@ -69,7 +69,7 @@
         else if (u.kind === "x") { vis = layers.ctx; op = has ? .1 : .13; M.color.copy(u.base); }
         else if (u.kind === "m") { on = isOn(m); vis = on || layers.ctx; if (on) { op = 1; M.color.setHex(HI); } else { op = has ? .1 : .13; M.color.setHex(CTX); } } // Muskeln mit Sehnen: nur bei Auswahl, sonst Umriss
         else { on = isOn(m); if (on) { op = 1; M.color.setHex(HI); } else if (has) { op = .18; M.color.setHex(GREY); } else M.color.copy(u.base); }
-        m.visible = vis; M.emissive.setHex(on ? 0x5f8f00 : 0x000000); M.emissiveIntensity = on ? .35 : 0;
+        m.visible = vis; M.emissive.setHex(on ? 0x3c4a26 : 0x000000); M.emissiveIntensity = on ? .35 : 0;
         M.opacity = op; M.transparent = op < 1; M.depthWrite = op >= .8; M.needsUpdate = true;
         m.renderOrder = on ? 3 : u.kind === "b" ? 1 : u.kind === "x" || u.kind === "m" ? 4 : 2;
       }); need = true;

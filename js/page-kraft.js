@@ -65,8 +65,8 @@
       <header class="head"><h1 id="kTitle">Kraft A</h1></header>
       <div class="pill" id="kTabs" role="group" aria-label="Einheit wählen"></div>
       <section class="card hero" id="kHero"></section>
-      <section class="card" id="kWhy"><details><summary>Warum Kraft?</summary><p>Sie macht Sehnen, Waden und Gesäß belastbar für sechs Tage. Lässt du sie aus, trägt beim Laufen mehr Last auf Sehnen und Hamstring. Das ist plausibel, im Einzelnen nicht sicher belegt.</p></details><p class="hint" id="kHint"></p></section>
-      <div id="kList" class="acc"></div>`;
+      <div id="kList" class="acc"></div>
+      <section class="folds" id="kMore"></section>`;
     update();
   }
   function setK(wk, u, status) {
@@ -74,6 +74,11 @@
     hint = ""; update();
     T.setKraft(wk, u, status).catch(e => { hint = T.api.msg(e) + " Der Haken ist noch nicht im Sheet."; update(); });
   }
+  // Haken je Übung liegen nur auf dem Gerät. Ist alles abgehakt, geht die Einheit als gemacht ins Sheet
+  const TK = "tsp.ex", ticks = () => { try { return JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) { return {}; } };
+  const tickKey = (wk, u, day) => T.wkId(wk) + "-" + u + (day ? "-" + day : "");
+  function saveTicks(k, arr) { const a = ticks(); a[k] = arr; Object.keys(a).sort().slice(0, -8).forEach(x => delete a[x]); try { localStorage.setItem(TK, JSON.stringify(a)); } catch (e) {} }
+  T.kraftCount = (u, key) => { const plan = sheetPlan(), adj = dayPlan(plan, u, key), all = (adj || plan[u]).filter(x => !x.alt); return [(ticks()[tickKey(wkOf(key), u, adj ? key : "")] || []).length, all.length]; };
   const opened = new Set();
   function update() {
     if (!root) return;
@@ -82,7 +87,6 @@
     const days = adjDays(plan, sess), day = pick === "base" ? null : days.includes(pick) ? pick : days[0] || null;
     const list_ = day ? dayPlan(plan, sess, day) : plan[sess];
     T.$("kTitle").textContent = "Kraft " + sess;
-    T.$("kHint").textContent = plan.fallback ? "Hinweis: Übungsliste aus dem Standardprogramm, der Tab Kraft konnte nicht gelesen werden." : "Übungen und Sätze aus dem Tab Kraft im Sheet.";
     const wk = day ? wkOf(day) : Math.max(0, Math.min(18, T.curIdx())), st = T.kraftState(wk, sess), done = st === "gemacht", hero = T.$("kHero");
     hero.replaceChildren();
     hero.append(el("div", "lab", day ? T.wkId(wk) + " · " + T.DAYN[(dayOf(day).getDay() + 6) % 7] + " " + T.fmt(dayOf(day)) : T.wkId(wk) + " · diese Woche"), el("div", "big", done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : "Offen"));
@@ -90,7 +94,7 @@
     const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done)); sw.setAttribute("aria-label", "Kraft " + sess + " gemacht");
     sw.onclick = () => setK(wk, sess, done ? "" : "gemacht");
     row.append(t, sw); hero.append(row);
-    if (st !== "ausgefallen" && !done) { const sk = el("button", "link", "Ausgelassen markieren"); sk.type = "button"; sk.onclick = () => setK(wk, sess, "ausgefallen"); hero.append(sk); }
+    const skip = () => { if (st === "ausgefallen" || done) return; const sk = el("button", "link", "Ausgelassen markieren"); sk.type = "button"; sk.onclick = () => setK(wk, sess, "ausgefallen"); hero.append(sk); };
     if (hint) hero.append(el("p", "hint err", hint));
     if (plan.adj) {
       const planned = T.weekDays(wk).some(d => (T.byDate(S.plan)[T.key(d)] || [])[7] === sess);
@@ -103,29 +107,44 @@
         hero.append(ch);
       }
       if (day) hero.append(el("p", "note", list_.home ? "Angepasst: kurze Einheit ohne Gym, 2 Sätze." : "Angepasst: neue Beinübungen, 2 Sätze, keine Sprünge."));
-      if (plan.adj.rule) hero.append(el("p", "hint", plan.adj.rule.replace(/^Regeln?:\s*/i, "")));
     }
+    skip();
 
-    const list = T.$("kList"); list.replaceChildren(); let no = 0;
+    const mo = T.$("kMore"); mo.replaceChildren();
+    if (plan.adj && plan.adj.rule) mo.append(T.fold("Regeln für diese Übungen", "", [plan.adj.rule.replace(/^Regeln?:\s*/i, "")], "k-rule"));
+    mo.append(T.fold("Warum Kraft", "", ["Sie macht Sehnen, Waden und Gesäß belastbar für sechs Tage. Lässt du sie aus, trägt beim Laufen mehr Last auf Sehnen und Hamstring. Das ist plausibel, im Einzelnen nicht sicher belegt."], "k-why"));
+    if (plan.fallback) mo.append(el("p", "hint", "Übungsliste aus dem Standardprogramm, der Tab Kraft konnte nicht gelesen werden."));
+    const tk = tickKey(wk, sess, day || ""), ticked = new Set(ticks()[tk] || []), need = list_.filter(x => !x.alt && T.EX[x.name]).map(x => x.name);
+    const list = T.$("kList"); list.replaceChildren();
     list_.forEach(({ name, info, alt }) => {
       const ex = T.EX[name]; if (!ex) return;
       const d = el("details", "ex-acc"), key = sess + (day || "") + name; d.open = opened.has(key);
       const sm = el("summary"); const nm = el("span", "nm", name); if (alt) nm.append(el("small", "kalt", "Ersatz, falls " + alt + " belegt ist"));
-      sm.append(el("span", "no mono", alt ? "oder" : String(++no).padStart(2, "0")), nm, el("span", "go", "›"));
+      if (alt) sm.append(el("span", "no", "oder"));
+      else {
+        const on = done || ticked.has(name), ck = el("button", "ck" + (on ? " on" : "")); ck.type = "button"; ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", String(on)); ck.setAttribute("aria-label", name + " gemacht"); ck.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        ck.onclick = e => {
+          e.preventDefault(); e.stopPropagation();
+          const set = new Set(done ? need : ticked); if (on) set.delete(name); else set.add(name);
+          saveTicks(tk, [...set]);
+          if (need.every(n => set.has(n))) setK(wk, sess, "gemacht"); else if (done) setK(wk, sess, ""); else update();
+        };
+        sm.append(ck);
+        const sets = (String(info || "").match(/\d(?:-\d)?×[^·,]+/) || [""])[0].trim(); if (sets) nm.append(el("small", "kalt", sets));
+      }
+      sm.append(nm, el("span", "go", "›"));
       d.append(sm);
       const inner = el("div", "inner"); d.append(inner);
       let built = false;
       const build = () => {
         if (built) return; built = true;
         const fig = el("div", "fig fig3"); inner.append(fig); T.Ex3D.mount(fig, ex.fig, ex);
-        inner.append(el("p", "hint legend", "Grün: Zielmuskeln. Grau: nicht beteiligt. Ziehen dreht die Figur."));
-        if (info) inner.append(el("p", "mono hint", info));
-        const mu = el("div", "chips"); (ex.m || []).forEach(k => mu.append(el("span", "chip", (T.MUSCLES && T.MUSCLES[k] ? T.MUSCLES[k].name : k)))); inner.append(mu);
-        inner.append(el("p", null, ex.why));
-        if (ex.tag) inner.append(el("span", "tag " + (ex.tag === "belegt" ? "b" : "p"), ex.tag));
-        const ol = el("ol"); ex.steps.forEach(s => ol.append(el("li", null, s))); inner.append(el("h3", null, "Ablauf"), ol);
-        const ul = el("ul"); ex.mistakes.forEach(s => ul.append(el("li", null, s))); inner.append(el("h3", null, "Typische Fehler"), ul);
-        const b = el("button", "link big", "Im Körpermodell zeigen ›"); b.type = "button"; b.onclick = () => { T.focusMuscle = (ex.m || [])[0]; T.go("koerper"); }; inner.append(b);
+        if (info) inner.append(el("p", "hint", info));
+        const mu = el("div", "chips"); (ex.m || []).forEach(k => { const b = el("button", "chip", (T.MUSCLES && T.MUSCLES[k] ? T.MUSCLES[k].name : k) + " ›"); b.type = "button"; b.onclick = () => { T.focusMuscle = k; T.go("koerper"); }; mu.append(b); }); inner.append(mu);
+        const ol = el("ol"); ex.steps.forEach(s => ol.append(el("li", null, s)));
+        const ul = el("ul"); ex.mistakes.forEach(s => ul.append(el("li", null, s)));
+        const why = [el("p", null, ex.why)]; if (ex.tag) why.push(el("span", "tag " + (ex.tag === "belegt" ? "b" : "p"), ex.tag));
+        inner.append(T.fold("Ablauf", "", [ol], "x-ablauf"), T.fold("Typische Fehler", "", [ul], "x-fehler"), T.fold("Wozu", "", why, "x-wozu"));
       };
       d.addEventListener("toggle", () => { if (d.open) { opened.add(key); build(); } else opened.delete(key); });
       if (d.open) build();

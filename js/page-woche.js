@@ -1,6 +1,6 @@
 (function () {
   const T = window.TSP, el = T.el, S = T.S;
-  let root, offset = 0, selDay = null, rec = null, base = "";
+  let root, offset = 0, selDay = null;
   const WHY = [
     [/Back-to-back/, "Zwei Tage hintereinander lehren deinen Körper, mit müden Beinen weiterzulaufen. Das ist der Kern von TSP.", "Läufst du Tag 1 zu schnell, wird Tag 2 zur Belastungsprobe statt zum Training."],
     [/Longrun/, "Zeit auf den Beinen: Sehnen, Muskeln und Magen gewöhnen sich an lange Belastung. Tempo ist hier kein Ziel.", "Mehr Ermüdung und längere Erholung ohne Zusatznutzen für ein 6-Tage-Rennen. Du übst ein Tempo, das du bei TSP nie laufen wirst."],
@@ -23,55 +23,12 @@
       <section class="card hero" id="wMeter" aria-live="polite"></section>
       <div class="wstrip" id="wStrip" role="tablist" aria-label="Tage"></div>
       <section class="card" id="wDetail"></section>
-      <div id="wSum"></div>
-      <section class="card" id="wTest" hidden>
-        <h2>Hamstring Test</h2>
-        <p>Ein Test, einmal machen, 10 Minuten. Er zeigt den Unterschied zwischen links und rechts und macht die Hinweise im Körpermodell persönlicher.</p>
-        <div class="row"><button id="wTestGo" type="button">Test öffnen</button></div>
-      </section>
-      <section class="card" id="wFb" aria-labelledby="fbh">
-        <h2 id="fbh">Kommentar zur Woche</h2>
-        <textarea id="fbText" placeholder="Wie lief es? Schmerzen, Schlaf, Tempo, Verpflegung. Einsprechen oder tippen." aria-label="Kommentar"></textarea>
-        <div class="row"><button class="mic" id="micBtn" type="button" hidden><span class="dot"></span><span id="micLbl">Einsprechen</span></button>
-          <button class="primary" id="saveBtn" type="button">Speichern</button><span class="hint" id="fbStatus"></span></div>
-        <p class="hint" id="micHint">Auf dem Handy über das Mikrofon der Tastatur diktieren.</p>
-        <ul class="notes" id="notes"></ul>
-        <p class="hint">Kommentare erscheinen nur in der laufenden Woche. Danach liegen sie im Sheet, Tab Feedback.</p>
-      </section>
+      <section class="folds" id="wSum"></section>
       <p class="status" id="wStatus"></p>`;
     T.$("wPrev").onclick = () => { offset--; update(); };
     T.$("wNext").onclick = () => { offset++; update(); };
     T.$("wNow").onclick = () => { offset = 0; selDay = null; update(); T.load(); };
-    T.$("wTestGo").onclick = () => T.go("test");
-    T.$("saveBtn").onclick = save;
-    setupDictation();
     update();
-  }
-
-  // Diktat über die Spracherkennung des Browsers (falls vorhanden), sonst Mikrofon der Tastatur
-  function setupDictation() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-    T.$("micBtn").hidden = false; T.$("micHint").hidden = true;
-    T.$("micBtn").onclick = () => {
-      if (rec) { rec.stop(); return; }
-      base = T.$("fbText").value.trim();
-      rec = new SR(); rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false;
-      rec.onresult = ev => { let t = ""; for (const r of ev.results) t += r[0].transcript; T.$("fbText").value = (base + " " + t).trim(); };
-      rec.onend = () => { rec = null; T.$("micBtn").classList.remove("on"); T.$("micLbl").textContent = "Einsprechen"; };
-      rec.onerror = () => { T.$("fbStatus").textContent = "Mikrofon nicht gestartet. Erneut versuchen oder tippen."; };
-      try { rec.start(); T.$("micBtn").classList.add("on"); T.$("micLbl").textContent = "Stopp"; } catch (e) { rec = null; }
-    };
-  }
-
-  let saving = false;
-  async function save() {
-    const text = T.$("fbText").value.trim();
-    if (!text || saving) return;
-    saving = true; T.$("saveBtn").disabled = true; T.$("fbStatus").textContent = "Speichere im Sheet…";
-    try { await T.addFeedback(text); T.$("fbText").value = ""; base = ""; T.$("fbStatus").textContent = "Gespeichert im Sheet."; }
-    catch (e) { T.$("fbStatus").textContent = T.api.msg(e) + " Text bleibt stehen."; }
-    saving = false; T.$("saveBtn").disabled = false;
   }
 
   function dl(items) {
@@ -89,7 +46,6 @@
     const w = WHY.find(x => x[0].test(p[4] || ""));
     const items = [];
     if (w) items.push(["Wozu", w[1]]);
-    if (p[6]) items.push(["Vorgabe", p[6]]);
     if (w) items.push(["Wenn du drüber gehst", w[2], /Intervall/.test(p[4]) ? "belegt für Sprints" : "plausibel"]);
     if (p[3] === "Entlastung" && !/Ruhetag|Krank/.test(p[4])) items.push(["Entlastungswoche", "Weniger Umfang, damit der Körper den Aufbau verarbeitet. Zusatzkilometer arbeiten gegen diesen Zweck."]);
     if (p[7] && KRAFT_WHY[p[7]]) { const a = T.kraftAdjusted(T.key(d)); items.push(["Kraft heute", a ? (a.home ? "Ohne Gym, 2 Sätze: " : "Angepasst, 2 Sätze, keine Sprünge: ") + a.filter(x => !x.alt).map(x => x.name).join(", ") + "." : KRAFT_WHY[p[7]]]); }
@@ -100,7 +56,8 @@
       if (pace && lim) t.push(pace < lim ? c[7] + " /km: " + (lim - pace) + " s/km schneller als die Grenze " + T.mmss(lim) + ". Nächstes Mal einen Pace- oder HF-Alarm auf der Uhr nutzen." : c[7] + " /km: innerhalb der Grenze " + T.mmss(lim) + ".");
       if (t.length) items.push(["Deine Daten", t.join(" ")]);
     } else if (d > T.today()) items.push(["Noch offen", "Dieser Tag liegt in der Zukunft."]);
-    box.append(dl(items));
+    if (p[6]) box.append(el("p", null, p[6]));
+    if (items.length) box.append(T.fold("Hintergrund", "", [dl(items)], "w-why"));
     if (p[7]) { const b = el("button", null, "Kraft " + p[7] + " ansehen"); b.onclick = () => T.openKraft(p[7], T.key(d)); box.append(b); }
     return box;
   }
@@ -114,7 +71,7 @@
       if (x) a += x; if (so && (x || k < now)) s += so;
       if (so && !x && k < now) missing.push(T.DAYN[n]);
     });
-    const ps = T.paceStats(i), box = el("div", "card");
+    const ps = T.paceStats(i), box = el("div", "stack");
     if (!s && !a) return null;
     const lines = [];
     lines.push("Bisher " + T.de(a) + " km bei " + T.de(s, 0) + " km Soll.");
@@ -176,8 +133,8 @@
     box.append(el("div", "big", unit + (p[7] ? " + Kraft " + p[7] : "")));
     const s = T.num(p[5]) != null ? T.num(p[5]) : T.num(c[4]), a = T.num(c[5]);
     if (a != null || s) { const k2 = el("div", "kmbig sm"); k2.append(el("b", "mono", a != null ? T.de(a) : String(s).replace(".", ",")), el("span", null, a != null && s ? "km, Soll " + s : "km")); box.append(k2); }
-    const chips = el("div", "chips");
-    const add = (cls, t) => chips.append(el("span", "chip " + cls, t));
+    const chips = el("div", "chips"), vals = el("div", "chips");
+    const add = (cls, t) => (cls.includes("bad") || cls.includes("warn") || cls === "good" || /\/km$/.test(t) ? chips : vals).append(el("span", "chip " + cls, t));
     if (c[7]) add("mono", c[7] + " /km");
     if (c[8]) add(c[8] === "zu schnell" ? "bad" : c[8] === "im Ziel" ? "good" : "", c[8]);
     if (c[9]) add("mono", "Ø " + c[9] + " bpm");
@@ -189,20 +146,10 @@
     if (c[18]) add("", "Kraft " + c[18]);
     if (chips.childElementCount) box.append(chips);
     if (p[4]) box.append(detail(d, p, c));
+    if (vals.childElementCount) box.append(T.fold("Messwerte", "", [vals], "w-vals"));
 
     const sum = T.$("wSum"); sum.replaceChildren();
-    if (i <= cur) { const sm = summary(i); if (sm) sum.append(sm); }
-
-    T.$("wTest").hidden = !T.testPending();
-    const isCur = i === cur, list = T.$("notes");
-    T.$("fbText").disabled = !isCur; T.$("saveBtn").disabled = !isCur || saving;
-    T.$("fbText").placeholder = isCur ? "Wie lief es? Schmerzen, Schlaf, Tempo, Verpflegung. Einsprechen oder tippen." : "Kommentare schreibst du in der laufenden Woche.";
-    list.replaceChildren();
-    if (isCur) {
-      const notes = T.notesForWeek(T.wkId(i));
-      if (!notes.length) list.append(el("li", null, "Noch kein Kommentar für " + T.wkId(i) + "."));
-      notes.forEach(n => { const li = el("li"); li.append(el("time", "mono", new Date(n.t).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })), document.createTextNode(n.text)); list.append(li); });
-    } else list.append(el("li", null, i < cur ? "Die Kommentare dieser Woche sind archiviert. Du findest sie im Sheet, Tab Feedback." : "Diese Woche hat noch nicht begonnen."));
+    if (i <= cur) { const sm = summary(i); if (sm) sum.append(T.fold("Auswertung der Woche", "", [sm], "w-sum")); }
   }
 
   T.register({ id: "woche", label: "Woche", init, update });

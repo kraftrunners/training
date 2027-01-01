@@ -36,11 +36,12 @@
   function apply(j) {
     const S = T.S;
     S.plan = j.plan || []; S.checks = j.checks || []; S.weeks = j.weeks || []; S.kraftSheet = j.kraft || []; S.feedback = j.feedback || [];
-    S.kraftLog = {}; S.tests = []; S.fuss = [];
+    S.kraftLog = {}; S.tests = []; S.fuss = []; S.coach = {};
     (j.appdata || []).forEach(x => {
       if (x.c === "kraft") S.kraftLog[x.d.week + "-" + x.d.unit] = x.d;
       else if (x.c === "hamtest") S.tests.push(x.d);
       else if (x.c === "fusscheck") S.fuss.push(x.d);
+      else if (x.c === "coach") S.coach[x.id] = x.d;
     });
     S.tests.sort((a, b) => b.createdAt - a.createdAt); S.fuss.sort((a, b) => b.createdAt - a.createdAt);
     S.loaded = true; S.testsLoaded = true; S.stamp = new Date(j.stamp || Date.now()); S.lastSync = j.lastSync || "";
@@ -139,7 +140,7 @@
   T.testPending = () => !!(T.S.db && T.S.testsLoaded && !T.S.tests.length);
 
   const MAIN = ["heute", "woche", "kraft"], DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>';
-  const GROUPS = [["Auswertung", ["koerper", "verlauf"]], ["Checks", ["fuss", "test"]]];
+  const GROUPS = [["Entdecken", ["koerper", "verlauf"]], ["Checks", ["fuss", "test"]]];
   const INFO = { koerper: "Muskeln, Sehnen und Bänder in 3D", verlauf: "Wochenkilometer und Tempo gegen Grenze", fuss: "Skizze, Druckpunkte und Einordnung", test: "Hamstring links und rechts, einmal machen" };
   const shown = id => T.pages[id] && !(T.pages[id].hidden && T.pages[id].hidden());
   const badge = id => !!(T.pages[id].badge && T.pages[id].badge());
@@ -208,13 +209,11 @@
   });
 
   T.help = [
-    "Unten wechselst du die Seite, am Desktop links. Heute ist der Start: Sync, nächstes Training, Kraft abhaken, Wochenkilometer.",
-    "Woche: Plan der Woche. Tag antippen zeigt Zweck, Grenze und deine Daten. Unten schreibst du Kommentare.",
-    "Kraft: Haken für Kraft A und B, dazu jede Übung als Animation mit Ausführung.",
-    "Körper: 3D Modell. Ziehen dreht, zwei Finger zoomen, Muskel antippen zeigt Nutzen und deinen persönlichen Hinweis.",
-    "Verlauf: Wochenkilometer und Tempo gegen Grenze.",
-    "Fuß: Skizze des rechten Fußes außen und innen. Punkt antippen, drücken, Schmerz eintragen. Unten die Einordnung nach den Ottawa Regeln.",
-    "Mehr: Körper, Verlauf, Fuß Check, Hamstring Test und Darstellung (Dunkel, Hell, System).",
-    "Kommentare einer Woche verschwinden danach aus der Ansicht und bleiben im Sheet, Tab Feedback."
+    "Heute: wie du stehst, worauf du achten musst, was ansteht und wie es weitergeht. Zeilen mit Pfeil klappst du auf.",
+    "Läufe haken sich nach dem Sync selbst ab. Kraft hakst du auf Heute ab oder Übung für Übung auf der Seite Kraft.",
+    "Der Status der Woche kommt aus deinen Daten. Ziel, Hinweise und Begründung schreibt Claude, das Datum steht darunter.",
+    "Woche: Tag antippen zeigt Vorgabe, Messwerte und Hintergrund.",
+    "Mehr: Körpermodell, Verlauf, Fuß Check, Hamstring Test und Darstellung.",
+    "Feedback, Schmerzen und Planwünsche schreibst du Claude im Chat."
   ];
 })();
