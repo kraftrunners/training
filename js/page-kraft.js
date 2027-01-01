@@ -83,7 +83,7 @@
   function update() {
     if (!root) return;
     const plan = sheetPlan(), tabs = T.$("kTabs"); tabs.replaceChildren();
-    ["A", "B"].forEach(k => { const b = el("button", null, "Kraft " + k + (k === "A" ? " · Di" : " · Do")); b.type = "button"; b.setAttribute("aria-pressed", String(k === sess)); b.onclick = () => { sess = k; pick = null; update(); }; tabs.append(b); });
+    ["A", "B"].forEach(k => { const b = el("button", null, "Kraft " + k); b.type = "button"; b.setAttribute("aria-pressed", String(k === sess)); b.onclick = () => { sess = k; pick = null; update(); }; tabs.append(b); });
     const days = adjDays(plan, sess), day = pick === "base" ? null : days.includes(pick) ? pick : days[0] || null;
     const list_ = day ? dayPlan(plan, sess, day) : plan[sess];
     T.$("kTitle").textContent = "Kraft " + sess;
@@ -94,6 +94,9 @@
     const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done)); sw.setAttribute("aria-label", "Kraft " + sess + " gemacht");
     sw.onclick = () => setK(wk, sess, done ? "" : "gemacht");
     row.append(t, sw); hero.append(row);
+    const cov = T.kraftCovered(wk, sess), covP = Object.keys(cov);
+    if (covP.length && !done) hero.append(el("p", "note", T.partNames(covP) + " hast du diese Woche schon frei trainiert. Das zählt hier mit."));
+    const other = () => { if (done || wk !== T.curIdx()) return; const b = el("button", "link", "An einem anderen Tag gemacht"); b.type = "button"; b.onclick = () => T.kraftDialog(null, sess); hero.append(b); };
     const skip = () => { if (st === "ausgefallen" || done) return; const sk = el("button", "link", "Ausgelassen markieren"); sk.type = "button"; sk.onclick = () => setK(wk, sess, "ausgefallen"); hero.append(sk); };
     if (hint) hero.append(el("p", "hint err", hint));
     if (plan.adj) {
@@ -108,7 +111,7 @@
       }
       if (day) hero.append(el("p", "note", list_.home ? "Angepasst: kurze Einheit ohne Gym, 2 Sätze." : "Angepasst: neue Beinübungen, 2 Sätze, keine Sprünge."));
     }
-    skip();
+    other(); skip();
 
     const mo = T.$("kMore"); mo.replaceChildren();
     if (plan.adj && plan.adj.rule) mo.append(T.fold("Regeln für diese Übungen", "", [plan.adj.rule.replace(/^Regeln?:\s*/i, "")], "k-rule"));
@@ -122,12 +125,13 @@
       const sm = el("summary"); const nm = el("span", "nm", name); if (alt) nm.append(el("small", "kalt", "Ersatz, falls " + alt + " belegt ist"));
       if (alt) sm.append(el("span", "no", "oder"));
       else {
-        const on = done || ticked.has(name), ck = el("button", "ck" + (on ? " on" : "")); ck.type = "button"; ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", String(on)); ck.setAttribute("aria-label", name + " gemacht"); ck.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        const on = done || ticked.has(name) || !!cov[T.kraftPart(name)], ck = el("button", "ck" + (on ? " on" : "")); ck.type = "button"; ck.setAttribute("role", "checkbox"); ck.setAttribute("aria-checked", String(on)); ck.setAttribute("aria-label", name + " gemacht"); ck.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
         ck.onclick = e => {
           e.preventDefault(); e.stopPropagation();
+          if (!done && cov[T.kraftPart(name)]) return; // schon frei gemacht, ändern über Kraft eintragen
           const set = new Set(done ? need : ticked); if (on) set.delete(name); else set.add(name);
           saveTicks(tk, [...set]);
-          if (need.every(n => set.has(n))) setK(wk, sess, "gemacht"); else if (done) setK(wk, sess, ""); else update();
+          if (need.every(n => set.has(n) || cov[T.kraftPart(n)])) setK(wk, sess, "gemacht"); else if (done) setK(wk, sess, ""); else update();
         };
         sm.append(ck);
         const sets = (String(info || "").match(/\d(?:-\d)?×[^·,]+/) || [""])[0].trim(); if (sets) nm.append(el("small", "kalt", sets));

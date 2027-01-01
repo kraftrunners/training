@@ -210,7 +210,7 @@
 
   T.help = [
     "Heute: wie du stehst, worauf du achten musst, was ansteht und wie es weitergeht. Zeilen mit Pfeil klappst du auf.",
-    "Läufe haken sich nach dem Sync selbst ab. Kraft hakst du auf Heute ab oder Übung für Übung auf der Seite Kraft.",
+    "Läufe haken sich nach dem Sync selbst ab. Kraft hakst du auf Heute ab oder Übung für Übung auf der Seite Kraft. An anderen Tagen: Kraft eintragen auf Heute.",
     "Der Status der Woche kommt aus deinen Daten. Ziel, Hinweise und Begründung schreibt Claude, das Datum steht darunter.",
     "Woche: Tag antippen zeigt Vorgabe, Messwerte und Hintergrund.",
     "Mehr: Körpermodell, Verlauf, Fuß Check, Hamstring Test und Darstellung.",

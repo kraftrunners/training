@@ -58,6 +58,10 @@
     } else if (d > T.today()) items.push(["Noch offen", "Dieser Tag liegt in der Zukunft."]);
     if (p[6]) box.append(el("p", null, p[6]));
     if (items.length) box.append(T.fold("Hintergrund", "", [dl(items)], "w-why"));
+    const key = T.key(d), fr = T.kraftFree(key);
+    if (fr) box.append(el("p", "hint", "Kraft gemacht: " + T.partNames(fr.parts)));
+    T.kraftUnits(T.curIdx() + offset).forEach(x => { if (T.kraftDate(T.curIdx() + offset, x.u) === key && x.key !== key) box.append(el("p", "hint", "Kraft " + x.u + " an diesem Tag gemacht")); });
+    if (d <= T.today()) { const b = el("button", "link", fr ? "Krafteintrag ändern" : "+ Kraft eintragen"); b.type = "button"; b.onclick = () => T.kraftDialog(key); box.append(b); }
     if (p[7]) { const b = el("button", null, "Kraft " + p[7] + " ansehen"); b.onclick = () => T.openKraft(p[7], T.key(d)); box.append(b); }
     return box;
   }

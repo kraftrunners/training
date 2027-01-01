@@ -53,11 +53,17 @@
     if (isU(p[7])) units.push({ u: p[7], d: x.d });
     wd.forEach(y => { if (y.past && y.p && isU(y.p[7]) && !T.kraftState(y.i, y.p[7])) units.push({ u: y.p[7], d: y.d, late: true }); });
     units.forEach(k => {
-      const st = T.kraftState(x.i, k.u), done = st === "gemacht", [n, all] = T.kraftCount(k.u, T.key(k.d));
-      item(done ? "done" : "", "Kraft " + k.u + (k.late ? " von " + T.DAYN[(k.d.getDay() + 6) % 7] : ""), done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : n ? n + " von " + all + " Übungen gemacht" : all + " Übungen, Kreis antippen zum Abhaken",
+      const st = T.kraftState(x.i, k.u), done = st === "gemacht", [n, all] = T.kraftCount(k.u, T.key(k.d)), cov = Object.keys(T.kraftCovered(x.i, k.u)), on = T.kraftDate(x.i, k.u);
+      const left = Object.keys(T.PARTS).filter(p => !cov.includes(p));
+      item(done ? "done" : "", "Kraft " + k.u + (k.late ? " von " + T.DAYN[(k.d.getDay() + 6) % 7] : ""), done ? "Gemacht" + (on && on !== x.key ? " am " + T.fmt(T.pd(on.split("-").reverse().join("."))) : "") : st === "ausgefallen" ? "Ausgelassen" : cov.length ? (left.length ? "Bleibt: " + T.partNames(left) : "Alles diese Woche schon gemacht, abhaken") : n ? n + " von " + all + " Übungen gemacht" : all + " Übungen, Kreis antippen zum Abhaken",
         () => setK(x.i, k.u, done ? "" : "gemacht"), "Kraft " + k.u + " gemacht", () => T.openKraft(k.u, T.key(k.d)));
     });
+    // Heute gemacht, aber nicht für heute geplant
+    T.kraftUnits(x.i).forEach(k => { if (k.key > x.key && T.kraftDate(x.i, k.u) === x.key && T.kraftState(x.i, k.u) === "gemacht") item("done", "Kraft " + k.u, "Vorgezogen, geplant war " + T.DAYN[(T.pd(k.key.split("-").reverse().join(".")).getDay() + 6) % 7], () => setK(x.i, k.u, ""), "Kraft " + k.u + " gemacht", () => T.openKraft(k.u, k.key)); });
+    const fr = T.kraftFree(x.key);
+    if (fr) item("done", "Kraft: " + T.partNames(fr.parts), T.kraftEffect(fr.parts, x.key)[1], null, "", () => T.kraftDialog(x.key));
     box.append(ul);
+    if (!fr) { const b = el("button", "link add", "+ Kraft eintragen"); b.type = "button"; b.onclick = () => T.kraftDialog(x.key); box.append(b); }
     if (hint) box.append(el("p", "hint err", hint));
     const nx = new Date(T.today()); nx.setDate(nx.getDate() + 1);
     const q = T.byDate(S.plan)[T.key(nx)];
