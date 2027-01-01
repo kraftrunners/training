@@ -14,7 +14,9 @@
       }
       if (cur === "adj") {
         const name = map[norm(r[1])];
-        if (name) { out.adj.items.push({ name, info: [r[2], r[3], r[5]].filter(Boolean).join(" · "), days: r[4] || "" }); return; }
+        if (name) { // "Ersatz: Name, Name" in der Spalte Ausführung: gleichwertige Geräte, falls das erste belegt ist
+          const alt = /Ersatz:\s*([^.]+)/i.exec(r[5] || "");
+          out.adj.items.push({ name, sets: [r[2], r[3]].filter(Boolean).join(" · "), info: [r[2], r[3], r[5]].filter(Boolean).join(" · "), days: r[4] || "", alt: alt ? alt[1].split(",").map(a => map[norm(a)]).filter(Boolean) : [] }); return; }
         if (/^Regel/i.test(r[0] || "")) { out.adj.rule = r[0]; return; }
       }
       const m = /(?:STR|Kraft)\s*([AB])\b/i.exec(joined);
@@ -43,6 +45,7 @@
       const m = /^\s*\(([^)]+)\)/.exec(x.days.slice(i + d.length));
       if (m && /ohne Gym/i.test(m[1])) home = true;
       out.push({ name: x.name, info: (m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) + " · " : "") + x.info });
+      x.alt.forEach(a => out.push({ name: a, alt: x.name, info: "Ersatz für " + x.name + ", nicht zusätzlich · " + x.sets }));
     });
     if (!out.length) return null;
     return Object.assign(out.concat(plan[u].filter(x => home ? HOME.includes(x.name) : !isLeg(x.name)).map(x => ({ name: x.name, info: x.info.replace(/\b\d(?:-\d)?×/, "2×") }))), { home });
@@ -83,7 +86,7 @@
     const wk = day ? wkOf(day) : Math.max(0, Math.min(18, T.curIdx())), st = T.kraftState(wk, sess), done = st === "gemacht", hero = T.$("kHero");
     hero.replaceChildren();
     hero.append(el("div", "lab", day ? T.wkId(wk) + " · " + T.DAYN[(dayOf(day).getDay() + 6) % 7] + " " + T.fmt(dayOf(day)) : T.wkId(wk) + " · diese Woche"), el("div", "big", done ? "Gemacht" : st === "ausgefallen" ? "Ausgelassen" : "Offen"));
-    const row = el("div", "tg"), t = el("div", "t"); t.append(el("b", null, "Kraft " + sess + " gemacht"), el("small", null, list_.length + " Übungen"));
+    const row = el("div", "tg"), t = el("div", "t"); t.append(el("b", null, "Kraft " + sess + " gemacht"), el("small", null, list_.filter(x => !x.alt).length + " Übungen"));
     const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", String(done)); sw.setAttribute("aria-label", "Kraft " + sess + " gemacht");
     sw.onclick = () => setK(wk, sess, done ? "" : "gemacht");
     row.append(t, sw); hero.append(row);
@@ -103,11 +106,12 @@
       if (plan.adj.rule) hero.append(el("p", "hint", plan.adj.rule.replace(/^Regeln?:\s*/i, "")));
     }
 
-    const list = T.$("kList"); list.replaceChildren();
-    list_.forEach(({ name, info }, n) => {
+    const list = T.$("kList"); list.replaceChildren(); let no = 0;
+    list_.forEach(({ name, info, alt }) => {
       const ex = T.EX[name]; if (!ex) return;
       const d = el("details", "ex-acc"), key = sess + (day || "") + name; d.open = opened.has(key);
-      const sm = el("summary"); sm.append(el("span", "no mono", String(n + 1).padStart(2, "0")), el("span", "nm", name), el("span", "go", "›"));
+      const sm = el("summary"); const nm = el("span", "nm", name); if (alt) nm.append(el("small", "kalt", "Ersatz, falls " + alt + " belegt ist"));
+      sm.append(el("span", "no mono", alt ? "oder" : String(++no).padStart(2, "0")), nm, el("span", "go", "›"));
       d.append(sm);
       const inner = el("div", "inner"); d.append(inner);
       let built = false;

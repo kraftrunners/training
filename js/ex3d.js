@@ -66,8 +66,8 @@
   }
 
   // Posen: alle Winkel in Grad. Arme absolut (0 = hängt, 90 = vorgestreckt, 180 = über Kopf), Hüfte relativ zum Rumpf.
-  const DEF = { lean: 0, spine: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, heelL: 0, heelR: 0, shL: 0, shR: 0, elL: 6, elR: 6, abdL: 0, abdR: 0, roll: 0, x: 0, z: 0, ayL: 0, ayR: 0, azL: 0, azR: 0 };
-  const P = o => { const p = Object.assign({}, DEF), both = { hip: ["hipL", "hipR"], knee: ["kneeL", "kneeR"], heel: ["heelL", "heelR"], sh: ["shL", "shR"], el: ["elL", "elR"], abd: ["abdL", "abdR"], ay: ["ayL", "ayR"], az: ["azL", "azR"] }; Object.keys(o).forEach(k => { if (both[k]) both[k].forEach(q => p[q] = o[k]); else p[k] = o[k]; }); Object.keys(o).forEach(k => { if (DEF[k] !== undefined) p[k] = o[k]; }); return p; };
+  const DEF = { lean: 0, spine: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, heelL: 0, heelR: 0, shL: 0, shR: 0, elL: 6, elR: 6, abdL: 0, abdR: 0, roll: 0, x: 0, z: 0, ayL: 0, ayR: 0, azL: 0, azR: 0, laL: 0, laR: 0 };
+  const P = o => { const p = Object.assign({}, DEF), both = { hip: ["hipL", "hipR"], knee: ["kneeL", "kneeR"], heel: ["heelL", "heelR"], sh: ["shL", "shR"], el: ["elL", "elR"], abd: ["abdL", "abdR"], ay: ["ayL", "ayR"], az: ["azL", "azR"], la: ["laL", "laR"] }; Object.keys(o).forEach(k => { if (both[k]) both[k].forEach(q => p[q] = o[k]); else p[k] = o[k]; }); Object.keys(o).forEach(k => { if (DEF[k] !== undefined) p[k] = o[k]; }); return p; };
   // Reihenfolge: gemeinsame Kürzel zuerst, dann einzelne Seiten (L, R) überschreiben
   const Q = (o, l, r) => { const p = P(o); Object.assign(p, l || {}, r || {}); return p; };
   const bar = (at, plates) => ({ t: "bar", at, plates: plates == null ? .2 : plates });
@@ -92,6 +92,11 @@
     legcurl1: { name: "Beinbeuger einbeinig", dur: 1500, hold: 300, view: "side", props: [box(.50, .22, .08, 1.3)], keys: [P({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }), Q({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }, { kneeL: 120 }), P({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }), Q({ lean: 90, hip: 0, y: .60, knee: 6, sh: 95, el: 10 }, {}, { kneeR: 120 })] },
     rdl: { name: "Rumänisches Kreuzheben mit Kurzhanteln", dur: 1700, hold: 250, view: "side", props: [{ t: "db" }], keys: [P({ lean: 3, hipY: .785, az: .02, sh: 6, el: 4 }), P({ lean: 62, hipY: .74, az: .17, sh: 0, el: 4 })] },
     brueckebank: { cy: .45, h: 1.7, cz: .2, name: "Brücke mit Fersen auf der Bank", dur: 1500, hold: 1200, view: "side", props: [box(.14, .96, .42, .34)], keys: [P({ lean: -114, hip: 0, knee: 20, heel: -84, sh: 92, el: 4, grounds: "back" }), P({ lean: -116, hip: -4, knee: 20, heel: -84, sh: 92, el: 4, grounds: "back" })] },
+    hipthrust: { cy: .55, h: 1.7, cz: .1, name: "Hip Thrust an der Maschine", dur: 1500, hold: 500, view: "side", props: [{ t: "box", y: .40, z: -.50, h: .12, dpt: .24, rx: -20 }, { t: "box", y: .05, z: -.04, h: .10, dpt: .36 }, { t: "feet" }, { t: "bar", at: "hip", plates: 0, w: .5 }], keys: [P({ lean: -50, hip: 68, knee: 67, heel: -25, y: .245, z: -.175, sh: 60, el: 20 }), P({ lean: -88, hip: 2, knee: 67, heel: -25, y: .53, z: -.06, sh: 75, el: 10 })] },
+    standthrust: { cy: .85, h: 2.1, cz: .15, name: "Standing Hip Thrust mit Scheiben", dur: 1500, hold: 500, view: "side", props: [{ t: "box", y: .26, z: -.36, h: .10, dpt: .34, w: .45 }, { t: "frame", z: .62 }, bar("hip")], keys: [P({ lean: 12, hipY: .43, az: .36, z: -.34, sh: 52, el: 10 }), P({ lean: -3, hipY: .785, az: .03, z: -.01, sh: 68, el: 25 })] },
+    kickback: { cy: .85, h: 2.1, cz: .1, name: "Kickback am Kabel", dur: 1500, hold: 300, view: "side", props: [{ t: "frame", z: .68 }, { t: "cable", to: "footL", from: [.05, .66] }], keys: [Q({ lean: 22, hipY: .77, sh: 62, el: 20 }, { azL: .10, ayL: .10 }, { azR: .04 }), Q({ lean: 28, hipY: .77, sh: 62, el: 16 }, { azL: -.56, ayL: .26, heelL: 45 }, { azR: .04 })] },
+    abductor: { cy: .85, h: 2.1, name: "Standing Abductor", dur: 1500, hold: 300, view: "front", props: [{ t: "frame", z: .62 }, { t: "pads" }], keys: [P({ lean: 28, hipY: .62, az: .12, sh: 60, el: 20 }), P({ lean: 28, hipY: .62, az: .12, sh: 60, el: 20, la: 24 })] },
+    sideabd: { cy: .4, h: 1.7, name: "Hüftabduktion im Seitliegen", dur: 1500, hold: 300, view: "front", keys: [Q({ roll: -90, y: .11, sh: 90, el: 30 }, { kneeL: 35, hipL: 25 }), Q({ roll: -90, y: .11, sh: 90, el: 30 }, { kneeL: 35, hipL: 25 }, { laR: 34 })] },
     stepdown: { cy: .9, h: 2.1, name: "Step-down", dur: 1700, hold: 250, view: "side", props: [{ t: "box", y: R.floor + .09, z: .08, h: .18, dpt: .34, w: .3, x: -.12 }], keys: [Q({ lean: 3, hipY: .965, sh: 30, el: 15 }, { azL: .16, ayL: .24 }, { azR: .02, ayR: .18 }), Q({ lean: 14, hipY: .75, sh: 45, el: 15 }, { azL: .30, ayL: .03, heelL: -14 }, { azR: .08, ayR: .18 })] },
     legpress: { cy: .7, h: 1.9, cz: .2, name: "Beinpresse", dur: 1700, hold: 250, view: "side", props: [{ t: "box", y: .24, z: -.02, h: .10, dpt: .42 }, { t: "box", y: .56, z: -.38, h: .80, dpt: .08, rx: -40 }, { t: "feet" }], keys: [P({ lean: -40, hip: 78, knee: 14, y: .42, heel: -52, sh: 0, el: 30 }), P({ lean: -40, hip: 112, knee: 92, y: .42, heel: -52, sh: 0, el: 30 })] },
     "test-bruecke": { cy: .45, h: 1.5, cz: .1, name: "Einbeinige Brücke", dur: 1400, hold: 250, view: "side", keys: [Q({ lean: -92, sh: 90, el: 6, grounds: "back" }, { hipL: 23, kneeL: 0 }, { hipR: 23, kneeR: 115 }), Q({ lean: -122, sh: 90, el: 6, grounds: "back" }, { hipL: -28, kneeL: 0 }, { hipR: -28, kneeR: 92 })] },
@@ -119,7 +124,8 @@
     B[I.spine].rotation.set(p.spine * d, 0, 0);
     const lean = p.lean + p.spine;
     [["L", hipL, kneeL, p.heelL, p.shL, p.elL, p.abdL, 1], ["R", hipR, kneeR, p.heelR, p.shR, p.elR, p.abdR, -1]].forEach(([s, h, k, heel, sh, el, abd, sg]) => {
-      B[I["thigh" + s]].rotation.set(-h * d, 0, 0); B[I["shank" + s]].rotation.set(k * d, 0, 0);
+      const la = p["la" + s] * sg * d; // Abspreizen, bei gebeugtem Knie bleibt der Fuß stehen
+      B[I["thigh" + s]].rotation.set(-h * d, 0, la); B[I["shank" + s]].rotation.set(k * d, 0, k > 20 ? -la : 0);
       B[I["foot" + s]].rotation.set((heel - (p.lean - h + k)) * d, 0, 0);
       B[I["uarm" + s]].rotation.set((-sh - lean) * d, 0, abd * sg * d); B[I["farm" + s]].rotation.set(-el * d, 0, 0);
     });
@@ -141,10 +147,12 @@
     const mat = new THREE.MeshStandardMaterial({ color: 0x7c828b, roughness: .6 }), dark = new THREE.MeshStandardMaterial({ color: 0x4d5258, roughness: .6 }), plateM = new THREE.MeshStandardMaterial({ color: 0x4d5258, roughness: .6, transparent: true, opacity: .55 });
     (ex.props || []).forEach(pr => {
       let o = null;
-      if (pr.t === "bar") { o = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, 1.7, 12), mat); c.rotation.z = Math.PI / 2; o.add(c); if (pr.plates > .01) [-.62, .62].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(pr.plates * .7, pr.plates * .7, .045, 28), plateM); p.rotation.z = Math.PI / 2; p.position.x = x; o.add(p); }); }
+      if (pr.t === "bar") { o = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, pr.w || 1.7, 12), mat); c.rotation.z = Math.PI / 2; o.add(c); if (pr.plates > .01) [-.62, .62].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(pr.plates * .7, pr.plates * .7, .045, 28), plateM); p.rotation.z = Math.PI / 2; p.position.x = x; o.add(p); }); }
       else if (pr.t === "box") { o = new THREE.Mesh(new THREE.BoxGeometry(pr.w || .7, pr.h, pr.dpt), mat); o.position.set(pr.x || 0, pr.y, pr.z); o.rotation.x = (pr.rx || 0) * d; o.userData.fixed = true; }
       else if (pr.t === "pbar") { o = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, 1.3, 12), mat); c.rotation.z = Math.PI / 2; o.add(c); const br = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .9), mat); br.position.z = -.45; o.add(br); o.position.set(0, pr.y, pr.z); o.userData.fixed = true; }
       else if (pr.t === "db") { o = new THREE.Group(); [1, -1].forEach(() => { const h = new THREE.Group(), c = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .2, 10), mat); c.rotation.z = Math.PI / 2; h.add(c); [-.09, .09].forEach(x => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .06, 20), dark); p.rotation.z = Math.PI / 2; p.position.x = x; h.add(p); }); o.add(h); }); }
+      else if (pr.t === "frame") { o = new THREE.Group(); [-.24, .24].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(.04, 1.58, .04), mat); m.position.set(x, .72, 0); o.add(m); }); [.9, 1.12].forEach(y => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .48, 10), mat); m.rotation.z = Math.PI / 2; m.position.y = y; o.add(m); }); o.position.z = pr.z; o.userData.fixed = true; }
+      else if (pr.t === "pads") { o = new THREE.Group(); [1, -1].forEach(() => o.add(new THREE.Mesh(new THREE.BoxGeometry(.05, .26, .14), dark))); }
       else if (pr.t === "feet") { o = new THREE.Mesh(new THREE.BoxGeometry(.6, .5, .04), mat); }
       else if (pr.t === "cable") { o = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1, 6), dark); }
       if (o) { o.userData.pr = pr; g.add(o); }
@@ -155,10 +163,11 @@
     const THREE = S.THREE;
     S.props.children.forEach(o => {
       const pr = o.userData.pr;
-      if (pr.t === "bar") { const v = pr.at === "hands" ? hand() : new THREE.Vector3(0, .43, -.07).applyMatrix4(S.bones[I.spine].matrixWorld); o.position.set(0, v.y, v.z); }
+      if (pr.t === "bar") { const v = pr.at === "hands" ? hand() : pr.at === "hip" ? new THREE.Vector3(0, -.04, .13).applyMatrix4(S.bones[I.pelvis].matrixWorld) : new THREE.Vector3(0, .43, -.07).applyMatrix4(S.bones[I.spine].matrixWorld); o.position.set(0, v.y, v.z); }
       if (pr.t === "db") [[1, I.farmL], [-1, I.farmR]].forEach(([s, b], i) => o.children[i].position.set(s * .055, -.31, .02).applyMatrix4(S.bones[b].matrixWorld));
+      if (pr.t === "pads") [[1, I.shankL], [-1, I.shankR]].forEach(([s, b], i) => o.children[i].position.set(s * .085, .04, 0).applyMatrix4(S.bones[b].matrixWorld));
       if (pr.t === "feet") { const f = S.bones[I.footL]; o.position.set(0, -.095, .05).applyMatrix4(f.matrixWorld); o.position.x = 0; f.getWorldQuaternion(o.quaternion); o.rotateX(Math.PI / 2); }
-      if (pr.t === "cable") { const h = hand(), a = new THREE.Vector3(0, pr.from[0], pr.from[1]), dir = h.clone().sub(a), L = dir.length(); o.scale.set(1, L, 1); o.position.copy(a).add(h).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); }
+      if (pr.t === "cable") { const h = pr.to === "footL" ? new THREE.Vector3(0, -.02, 0).applyMatrix4(S.bones[I.footL].matrixWorld) : hand(), a = new THREE.Vector3(0, pr.from[0], pr.from[1]), dir = h.clone().sub(a), L = dir.length(); o.scale.set(1, L, 1); o.position.copy(a).add(h).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); }
     });
   }
 

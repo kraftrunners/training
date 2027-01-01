@@ -92,7 +92,7 @@
     if (p[6]) items.push(["Vorgabe", p[6]]);
     if (w) items.push(["Wenn du drüber gehst", w[2], /Intervall/.test(p[4]) ? "belegt für Sprints" : "plausibel"]);
     if (p[3] === "Entlastung" && !/Ruhetag|Krank/.test(p[4])) items.push(["Entlastungswoche", "Weniger Umfang, damit der Körper den Aufbau verarbeitet. Zusatzkilometer arbeiten gegen diesen Zweck."]);
-    if (p[7] && KRAFT_WHY[p[7]]) { const a = T.kraftAdjusted(T.key(d)); items.push(["Kraft heute", a ? (a.home ? "Ohne Gym, 2 Sätze: " : "Angepasst, 2 Sätze, keine Sprünge: ") + a.map(x => x.name).join(", ") + "." : KRAFT_WHY[p[7]]]); }
+    if (p[7] && KRAFT_WHY[p[7]]) { const a = T.kraftAdjusted(T.key(d)); items.push(["Kraft heute", a ? (a.home ? "Ohne Gym, 2 Sätze: " : "Angepasst, 2 Sätze, keine Sprünge: ") + a.filter(x => !x.alt).map(x => x.name).join(", ") + "." : KRAFT_WHY[p[7]]]); }
     const lim = T.limitOf(p), pace = T.toSec(c[7]), ist = T.num(c[5]), soll = T.num(p[5]);
     if (ist) {
       const t = [];
