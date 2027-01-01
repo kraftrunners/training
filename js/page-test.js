@@ -11,7 +11,8 @@
   T.TESTS = TESTS;
   function init(r) {
     root = r;
-    root.innerHTML = `<section class="card" id="tIntro"><h1 style="font-size:32px">Hamstring-Test</h1>
+    root.innerHTML = `<header class="head"><h1>Hamstring Test</h1></header>
+      <section class="card" id="tIntro">
       <p>Einmal machen, dann verschwindet die Seite aus dem Menü. Der Test vergleicht links mit rechts. Am besten an einem frischen Tag, nicht nach Lauf oder Beintraining. Du kannst ihn montags am Ruhetag machen.</p>
       <p class="callout">Abbrechen bei stechendem Schmerz oder Schmerz ab 4 (Skala 1 bis 10, 1 = kein Schmerz). Bei akuten Beschwerden nicht testen. Das ist eine Vorsichtsregel, kein Befund.</p>
       <p class="hint">5 Minuten locker aufwärmen. Erst rechts, dann links, gleiche Ausführung. Der Brückentest misst nicht zuverlässig die Maximalkraft. Er taugt für den Vergleich und den Verlauf.</p></section>
@@ -52,7 +53,7 @@
     T.$("tForm").hidden = !!last && !redo; T.$("tIntro").hidden = !!last && !redo;
     res.hidden = !last || redo; res.replaceChildren();
     if (!last || redo) return;
-    res.append(el("h1", null, "Dein Test"), el("p", "hint", "Gemacht am " + T.fmtFull(new Date(last.createdAt)) + ". Die Auswertung fließt in die Hinweise im Körpermodell ein."));
+    res.append(el("h2", null, "Dein Test"), el("p", "hint", "Gemacht am " + T.fmtFull(new Date(last.createdAt)) + ". Die Auswertung fließt in die Hinweise im Körpermodell ein."));
     const tb = el("table", "tbl"), hr = el("tr"); ["Test", "L", "R", "Unterschied"].forEach(x => hr.append(el("th", null, x))); tb.append(hr);
     TESTS.forEach(t => {
       const r = (last.results || {})[t.id]; if (!r) return;

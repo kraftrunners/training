@@ -138,40 +138,47 @@
   T.go = id => { if (location.hash.slice(1) === id) route(); else location.hash = id; };
   T.testPending = () => !!(T.S.db && T.S.testsLoaded && !T.S.tests.length);
 
-  const MAIN = ["heute", "woche", "kraft", "koerper"], MORE_LABEL = "Mehr";
-  T.buildNav = function () {
-    const nav = $("tabs"); nav.replaceChildren();
-    const mk = (icon, label, current, fn, badge) => {
-      const b = T.el("button"); b.type = "button";
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + "</svg>";
-      b.append(T.el("span", null, label));
-      if (current) b.setAttribute("aria-current", "page");
-      if (badge) b.append(T.el("i", "badge"));
-      b.onclick = fn; nav.append(b);
-    };
-    MAIN.forEach(id => { const p = T.pages[id]; if (p) mk(ICON[id] || "", p.label, T.cur === id, () => T.go(id), p.badge && p.badge()); });
-    const rest = T.order.filter(id => MAIN.indexOf(id) < 0 && !(T.pages[id].hidden && T.pages[id].hidden()));
-    if (rest.length) mk('<circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/>', MORE_LABEL, rest.indexOf(T.cur) >= 0, openMore, rest.some(id => T.pages[id].badge && T.pages[id].badge()));
-  };
-  function openMore() {
-    let sh = $("more");
-    if (!sh) {
-      sh = T.el("div", "sheet"); sh.id = "more"; sh.hidden = true;
-      sh.addEventListener("click", e => { if (e.target === sh) sh.hidden = true; });
-      document.body.append(sh);
-    }
-    const box = T.el("div", "sheetbox"); box.append(T.el("h2", null, "Mehr"));
-    const label = { verlauf: "Wochenkilometer und Tempo gegen Grenze", fuss: "Fuß Check mit Skizze und Einordnung", test: "Hamstring Test, einmal machen" };
-    T.order.filter(id => MAIN.indexOf(id) < 0 && !(T.pages[id].hidden && T.pages[id].hidden())).forEach(id => {
-      const p = T.pages[id], b = T.el("button", "morerow"); b.type = "button";
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[id] || "") + "</svg>";
-      const t = T.el("span", "t"); t.append(T.el("b", null, p.label), T.el("small", null, label[id] || ""));
-      b.append(t, T.el("span", "go", "›")); b.onclick = () => { sh.hidden = true; T.go(id); };
-      box.append(b);
-    });
-    const cl = T.el("button", "link", "Schließen"); cl.type = "button"; cl.onclick = () => { sh.hidden = true; };
-    box.append(cl); sh.replaceChildren(box); sh.hidden = false;
+  const MAIN = ["heute", "woche", "kraft"], DOTS = '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>';
+  const GROUPS = [["Auswertung", ["koerper", "verlauf"]], ["Checks", ["fuss", "test"]]];
+  const INFO = { koerper: "Muskeln, Sehnen und Bänder in 3D", verlauf: "Wochenkilometer und Tempo gegen Grenze", fuss: "Skizze, Druckpunkte und Einordnung", test: "Hamstring links und rechts, einmal machen" };
+  const shown = id => T.pages[id] && !(T.pages[id].hidden && T.pages[id].hidden());
+  const badge = id => !!(T.pages[id].badge && T.pages[id].badge());
+  const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>";
+  T.countdown = () => { const left = Math.ceil((T.RACE - T.today()) / 864e5); return left > 0 ? "noch " + left + " Tage bis zum Start (Annahme 22.03.)" : "Rennwoche"; };
+  function link(id, icon, label, current, mark) {
+    const b = T.el("button"); b.type = "button"; b.innerHTML = svg(icon); b.append(T.el("span", null, label));
+    if (current) b.setAttribute("aria-current", "page");
+    if (mark) { const i = T.el("i", "badge"); i.setAttribute("role", "img"); i.setAttribute("aria-label", "offen"); b.append(i); }
+    b.onclick = () => T.go(id); return b;
   }
+  T.buildNav = function () {
+    const rest = GROUPS.flatMap(g => g[1]).filter(shown), nav = $("tabs"), side = $("side");
+    nav.replaceChildren(...MAIN.map(id => link(id, ICON[id], T.pages[id].label, T.cur === id, badge(id))),
+      link("mehr", DOTS, "Mehr", T.cur === "mehr" || rest.includes(T.cur), rest.some(badge)));
+    const brand = T.el("a", "brand"); brand.href = "#heute"; brand.append(T.el("b", null, "KRAFT"), " Training");
+    const out = [brand, ...MAIN.map(id => link(id, ICON[id], T.pages[id].label, T.cur === id, badge(id)))];
+    GROUPS.forEach(([name, ids]) => { const on = ids.filter(shown); if (on.length) out.push(T.el("div", "group", name), ...on.map(id => link(id, ICON[id], T.pages[id].label, T.cur === id, badge(id)))); });
+    const push = T.el("div", "push"), look = T.el("button"); look.type = "button"; look.innerHTML = svg(LOOK); look.append(T.el("span", null, "Darstellung")); look.onclick = () => T.ui.look();
+    side.replaceChildren(...out, push, look, T.el("div", "me", T.countdown()));
+  };
+  const LOOK = '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>', HELP = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.6M12 16.6h.01"/>';
+  // Seite Mehr: gleiche Gruppen wie die Seitenleiste
+  let moreRoot;
+  function moreUpdate() {
+    if (!moreRoot) return;
+    const row = (icon, label, info, fn, mark) => {
+      const li = T.el("li"), b = T.el("button", "morerow"); b.type = "button"; b.innerHTML = svg(icon);
+      const t = T.el("span", "t"); t.append(T.el("b", null, label), T.el("small", null, info)); b.append(t);
+      if (mark) b.append(T.el("span", "chip warn", "Offen"));
+      b.append(T.el("span", "go", "›")); b.onclick = fn; li.append(b); return li;
+    };
+    const out = [T.el("h1", null, "Mehr")];
+    const group = (name, rows) => { if (!rows.length) return; const ul = T.el("ul", "list"); ul.append(...rows); const g = T.el("section"); g.append(T.el("h2", null, name), ul); out.push(g); };
+    GROUPS.forEach(([name, ids]) => group(name, ids.filter(shown).map(id => row(ICON[id], T.pages[id].label, INFO[id], () => T.go(id), badge(id)))));
+    group("App", [row(LOOK, "Darstellung", "Dunkel, Hell oder wie das System", () => T.ui.look()), row(HELP, "Hilfe", "So findest du dich zurecht", () => $("helpBtn").click())]);
+    moreRoot.replaceChildren(...out);
+  }
+  T.pages.mehr = { id: "mehr", label: "Mehr", init: r => { moreRoot = r; moreUpdate(); }, update: moreUpdate };
 
   function route() {
     let id = location.hash.slice(1);
@@ -181,31 +188,33 @@
     const views = $("views"), p = T.pages[id];
     [...views.children].forEach(c => c.hidden = true);
     let box = $("view-" + id);
-    if (!box) { box = T.el("section", "page"); box.id = "view-" + id; views.append(box); p.init(box); p._dirty = false; }
+    if (!box) {
+      box = T.el("section", "page"); box.id = "view-" + id; views.append(box); p.init(box);
+      if (GROUPS.some(g => g[1].includes(id))) { const back = T.el("button", "back", "‹ Mehr"); back.type = "button"; back.onclick = () => T.go("mehr"); box.prepend(back); } p._dirty = false;
+    }
     box.hidden = false;
     document.querySelector(".app").classList.toggle("wide", !!p.wide);
     if (p._dirty && p.update) { p.update(); p._dirty = false; }
     if (p.show) p.show();
-    T.buildNav();
+    T.buildNav(); $("barTitle").textContent = p.label;
     window.scrollTo(0, 0);
   }
   T.route = route;
 
   T.on("data", () => {
-    T.order.forEach(id => { const p = T.pages[id]; if (!$("view-" + id)) return; if (T.cur === id && p.update) p.update(); else p._dirty = true; });
+    T.order.concat("mehr").forEach(id => { const p = T.pages[id]; if (!$("view-" + id)) return; if (T.cur === id && p.update) p.update(); else p._dirty = true; });
     T.buildNav();
-    const left = Math.ceil((T.RACE - T.today()) / 864e5);
-    $("countdown").textContent = left > 0 ? "noch " + left + " Tage bis zum Start (Annahme 22.03.)" : "Rennwoche";
+    document.body.classList.toggle("loading", !T.S.loaded && !T.S.error);
   });
 
   T.help = [
-    "Unten wechselst du die Seite. Heute ist der Start: nächstes Training, Wochenkilometer, Kraft abhaken und Sync.",
+    "Unten wechselst du die Seite, am Desktop links. Heute ist der Start: Sync, nächstes Training, Kraft abhaken, Wochenkilometer.",
     "Woche: Plan der Woche. Tag antippen zeigt Zweck, Grenze und deine Daten. Unten schreibst du Kommentare.",
     "Kraft: Haken für Kraft A und B, dazu jede Übung als Animation mit Ausführung.",
     "Körper: 3D Modell. Ziehen dreht, zwei Finger zoomen, Muskel antippen zeigt Nutzen und deinen persönlichen Hinweis.",
     "Verlauf: Wochenkilometer und Tempo gegen Grenze.",
     "Fuß: Skizze des rechten Fußes außen und innen. Punkt antippen, drücken, Schmerz eintragen. Unten die Einordnung nach den Ottawa Regeln.",
-    "Mehr: Verlauf, Fuß Check und der Hamstring Test.",
+    "Mehr: Körper, Verlauf, Fuß Check, Hamstring Test und Darstellung (Dunkel, Hell, System).",
     "Kommentare einer Woche verschwinden danach aus der Ansicht und bleiben im Sheet, Tab Feedback."
   ];
 })();

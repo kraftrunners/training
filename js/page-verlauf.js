@@ -4,9 +4,10 @@
   function init(r) {
     root = r;
     root.innerHTML = `
-      <section class="card"><h1 style="font-size:32px">Verlauf</h1>
-        <p>Wochenkilometer: Ursprungsplan, aktueller Soll und was du gelaufen bist.</p>
-        <div class="legend"><span><i style="background:var(--line)"></i>Ursprungsplan</span><span><i style="background:var(--muted)"></i>Soll aktuell</span><span><i style="background:var(--accent)"></i>Ist</span></div>
+      <header class="head"><h1>Verlauf</h1></header>
+      <section class="card"><h2>Wochenkilometer</h2>
+        <p>Ursprungsplan, aktueller Soll und was du gelaufen bist.</p>
+        <div class="legend"><span><i style="background:var(--line)"></i>Ursprungsplan</span><span><i style="background:var(--muted)"></i>Soll aktuell</span><span><i style="background:var(--accent-ink)"></i>Ist</span></div>
         <div class="hist" id="hist"></div></section>
       <section class="card"><h2>Tempo gegen Grenze</h2>
         <p>Jeder Lauf mit Grenze im Plan. Balken nach links heißt schneller als erlaubt. Die Mitte ist die Grenze.</p>
@@ -27,7 +28,7 @@
       const x = pad.l + i * bw, o = T.num(r[4]) || 0, s = T.num(r[5]), a = T.num(r[6]);
       add("rect", { x: x + 2, y: y(o), width: bw - 4, height: y(0) - y(o), fill: "var(--line)", rx: 2 });
       if (s != null) add("rect", { x: x + bw * .3, y: y(s), width: bw * .4, height: y(0) - y(s), fill: "var(--muted)", rx: 1 });
-      if (a) add("rect", { x: x + bw * .38, y: y(a), width: bw * .24, height: y(0) - y(a), fill: "var(--accent)", rx: 1 });
+      if (a) add("rect", { x: x + bw * .38, y: y(a), width: bw * .24, height: y(0) - y(a), fill: "var(--accent-ink)", rx: 1 });
       add("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle", "font-size": 9.5, fill: "var(--muted)", "font-weight": i === cur ? 700 : 400, "font-family": "var(--f-mono)" }).textContent = i + 1;
     });
     return svg;

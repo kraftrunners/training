@@ -37,13 +37,13 @@
     if (api.configured() || document.getElementById("pairCard")) return;
     const d = document.createElement("div");
     d.id = "pairCard";
-    d.style.cssText = "position:fixed;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));z-index:99;background:#1b1c1f;border:1px solid #3a3b40;border-radius:24px;padding:18px;color:#f3f3f1;font:15px/1.4 Inter,system-ui,sans-serif;box-shadow:0 20px 60px #000c";
-    d.innerHTML = '<div style="font:700 22px/1.1 \'Barlow Condensed\',sans-serif;margin-bottom:8px">Verbindung einrichten</div>' +
+    d.style.cssText = "position:fixed;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));z-index:99;background:var(--sheet);border-radius:24px;padding:18px;color:var(--fg);font:15px/1.4 var(--f-body);box-shadow:0 20px 60px #000c";
+    d.innerHTML = '<div style="font:600 20px/28px var(--f-body);margin-bottom:8px">Verbindung einrichten</div>' +
       '<div style="opacity:.75;margin-bottom:10px">Kopiere den Einrichtungslink (Nachrichten, Notizen) und füge ihn hier ein.</div>' +
-      '<textarea id="pairTxt" rows="3" placeholder="Link hier einfügen" style="width:100%;box-sizing:border-box;background:#0f1012;color:#f3f3f1;border:1px solid #3a3b40;border-radius:14px;padding:10px;font:13px monospace"></textarea>' +
-      '<div style="display:flex;gap:10px;margin-top:10px"><button id="pairPaste" style="flex:1;padding:12px;border-radius:999px;border:1px solid #3a3b40;background:#2a2b2f;color:#f3f3f1;font:600 15px Inter,sans-serif">Einfügen</button>' +
-      '<button id="pairSave" style="flex:1;padding:12px;border-radius:999px;border:0;background:#F25C1F;color:#fff;font:600 15px Inter,sans-serif">Speichern</button></div>' +
-      '<div id="pairMsg" style="margin-top:8px;color:#f08a6c;min-height:1em"></div>';
+      '<textarea id="pairTxt" rows="3" placeholder="Link hier einfügen" style="width:100%;box-sizing:border-box;background:var(--fill);color:var(--fg);border:0;border-radius:12px;padding:10px;font:16px var(--f-body)"></textarea>' +
+      '<div style="display:flex;gap:10px;margin-top:10px"><button id="pairPaste" style="flex:1;padding:12px;border-radius:14px;border:0;background:var(--fill);color:var(--fg);font:600 15px var(--f-body)">Einfügen</button>' +
+      '<button id="pairSave" style="flex:1;padding:12px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);font:600 15px var(--f-body)">Speichern</button></div>' +
+      '<div id="pairMsg" style="margin-top:8px;color:var(--bad);min-height:1em"></div>';
     document.body.appendChild(d);
     const txt = d.querySelector("#pairTxt"), msg = d.querySelector("#pairMsg");
     d.querySelector("#pairPaste").onclick = async () => {

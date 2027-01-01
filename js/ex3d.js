@@ -171,11 +171,11 @@
     });
   }
 
-  const ORANGE = 0xea580c, ORANGE_T = 0xffc59a, GRAY = 0xc3c7cd, GRAY_T = 0xe4e6e9;
+  const HI = 0x9bdc1f, HI_T = 0xe2f9b0, GRAY = 0xc3c7cd, GRAY_T = 0xe4e6e9;
   function paint(ex) {
     if (S.lastEx === ex) return; S.lastEx = ex;
     const ids = ex.ids;
-    S.meshes.forEach(m => { const on = ids.has(m.userData.id), u = m.userData; m.material.color.setHex(on ? (u.tendon ? ORANGE_T : ORANGE) : (u.tendon ? GRAY_T : GRAY)); m.material.emissive.setHex(on ? 0xc2410c : 0); m.material.emissiveIntensity = on ? .25 : 0; });
+    S.meshes.forEach(m => { const on = ids.has(m.userData.id), u = m.userData; m.material.color.setHex(on ? (u.tendon ? HI_T : HI) : (u.tendon ? GRAY_T : GRAY)); m.material.emissive.setHex(on ? 0x5f8f00 : 0); m.material.emissiveIntensity = on ? .25 : 0; });
     buildProps(ex.def);
   }
   const VIEWS = { seite: [-90, 6], vorne: [0, 6], hinten: [180, 6], schraeg: [-50, 14], oben: [-90, 78] };
@@ -202,7 +202,7 @@
 
   T.Ex3D.mount = async function (host, fig, exInfo) {
     const def = EXD[fig]; if (!def) return null;
-    const cv = document.createElement("canvas"); cv.width = 640; cv.height = 512; cv.className = "ex3d"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", def.name + ", Zielmuskeln orange");
+    const cv = document.createElement("canvas"); cv.width = 640; cv.height = 512; cv.className = "ex3d"; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", def.name + ", Zielmuskeln grün");
     host.append(cv);
     const msg = document.createElement("p"); msg.className = "hint"; msg.textContent = "Lade 3D-Figur…"; host.append(msg);
     try { await ensure(); } catch (e) { msg.textContent = "3D-Figur konnte nicht geladen werden."; return null; }

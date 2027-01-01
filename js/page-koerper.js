@@ -11,8 +11,8 @@
 
   function init(r) {
     root = r;
-    root.innerHTML = `<section class="card"><h1 style="font-size:32px">Körper</h1>
-      <p>Ein Finger dreht, zwei Finger zoomen und verschieben (Maus: Rad zoomt, rechte Taste verschiebt). Tippe auf einen Muskel oder eine Struktur. Mit dem Schalter siehst du Muskeln einzeln, als zusammenhängende Kette oder Sehnen und Bänder.</p>
+    root.innerHTML = `<header class="head"><h1>Körper</h1></header><section class="card">
+      <p class="hint">Ein Finger dreht, zwei Finger zoomen und verschieben (Maus: Rad zoomt, rechte Taste verschiebt). Tippe auf einen Muskel oder eine Struktur. Mit dem Schalter siehst du Muskeln einzeln, als zusammenhängende Kette oder Sehnen und Bänder.</p>
       <div class="row" id="kMode" role="group" aria-label="Ansicht"></div>
       <div class="row" id="kLayers" role="group" aria-label="Ebenen" hidden></div>
       <div class="kgrid"><div><div class="stage" id="stage"><div class="lbl" id="kLbl" hidden></div><div class="msg" id="kMsg">Lade 3D-Modell…</div>
@@ -30,7 +30,7 @@
     [["+", () => V() && V().zoom(.75), "Hineinzoomen"], ["−", () => V() && V().zoom(1.33), "Herauszoomen"], ["Vorne", () => V() && V().view("vorne")], ["Hinten", () => V() && V().view("hinten")], ["Seite", () => V() && V().view("seite")], ["Gesamt", () => { if (mode === "struct") curS = null; else cur = null; render(); V() && V().reset(); }]].forEach(([t, f, a]) => { const b = el("button", null, t); if (a) b.setAttribute("aria-label", a); b.onclick = f; tools.append(b); });
     render();
   }
-  function syncLayers() { root.querySelectorAll("#kLayers button").forEach(b => { b.className = layers[b.dataset.l] ? "primary" : ""; b.setAttribute("aria-pressed", String(!!layers[b.dataset.l])); }); }
+  function syncLayers() { root.querySelectorAll("#kLayers button").forEach(b => { b.className = layers[b.dataset.l] ? "on" : ""; b.setAttribute("aria-pressed", String(!!layers[b.dataset.l])); }); }
   function setMode(m) {
     if (m === mode) return;
     const was = mode; mode = m;
@@ -77,7 +77,7 @@
     T.STRUCT_REGIONS.forEach(([k, name]) => {
       const ss = T.STRUCTS.filter(x => x.r === k), det = el("details", "reg"); det.open = !!(curS && ss.some(x => x.id === curS.id)) || openRegS === k; det.ontoggle = () => { if (det.open) openRegS = k; };
       det.append(el("summary", null, name + " (" + ss.length + ")"));
-      const row = el("div", "glist"); ss.forEach(x => { const b = el("button", curS && curS.id === x.id ? "primary" : "", x.n.split(" (")[0]); b.onclick = () => chooseS(x.id, curS ? curS.side : "l"); row.append(b); });
+      const row = el("div", "glist"); ss.forEach(x => { const b = el("button", curS && curS.id === x.id ? "on" : "", x.n.split(" (")[0]); b.onclick = () => chooseS(x.id, curS ? curS.side : "l"); row.append(b); });
       det.append(row); gl.append(det);
     });
     const box = T.$("kInfo"), tip = T.$("kTip"), lbl = T.$("kLbl"); box.replaceChildren(); tip.replaceChildren();
@@ -91,7 +91,7 @@
     const more = el("button", null, "Mehr Details"); more.onclick = () => box.scrollIntoView({ behavior: "smooth", block: "start" }); tip.append(more);
     box.append(el("h2", null, s.n));
     const chips = el("div", "chips"); chips.append(el("span", "chip", s.t), el("span", "chip", T.STRUCT_REGIONS.find(q => q[0] === s.r)[1])); box.append(chips);
-    if (paired) { const row = el("div", "row"); ["l", "r"].forEach(sd => { const b = el("button", curS.side === sd ? "primary" : "", sd === "l" ? "Links" : "Rechts"); b.onclick = () => chooseS(curS.id, sd); row.append(b); }); box.append(row); }
+    if (paired) { const row = el("div", "row"); ["l", "r"].forEach(sd => { const b = el("button", curS.side === sd ? "on" : "", sd === "l" ? "Links" : "Rechts"); b.onclick = () => chooseS(curS.id, sd); row.append(b); }); box.append(row); }
     const f = el("dl", "facts"); const add = (t, v) => { const d = el("div"); d.append(el("dt", null, t), el("dd", null, v)); f.append(d); };
     add("Was ist das", s.info); add("Beim Laufen", s.run); add("Warnzeichen und Vorbeugung", s.watch); add("Fachbegriff", s.la); if (s.note) add("Hinweis zum Modell", s.note);
     box.append(f);
@@ -100,7 +100,7 @@
     box.append(p, el("p", "hint", "Persönliche Hinweise nutzen deine Angaben und Daten. Das sind Einschätzungen, keine Diagnose. Bei anhaltendem Schmerz zum Physio oder in die Sportmedizin."));
   }
   function render() {
-    root.querySelectorAll("#kMode button").forEach(b => { b.className = b.dataset.m === mode ? "primary" : ""; b.setAttribute("aria-pressed", String(b.dataset.m === mode)); });
+    root.querySelectorAll("#kMode button").forEach(b => { b.className = b.dataset.m === mode ? "on" : ""; b.setAttribute("aria-pressed", String(b.dataset.m === mode)); });
     T.$("kLayers").hidden = mode !== "struct"; syncLayers();
     if (mode === "struct") return renderS();
     const gl = T.$("gList"); gl.replaceChildren();
@@ -111,10 +111,10 @@
         const ms = gs.flatMap(g => g === "sonst" ? [T.muscById("sonst")] : T.MUSC.filter(m => m.g === g)).filter(Boolean);
         const det = el("details", "reg"); det.open = !!(cur && ms.some(m => m.id === cur.id)) || openReg === name; det.ontoggle = () => { if (det.open) openReg = name; };
         det.append(el("summary", null, name + " (" + ms.length + ")"));
-        const row = el("div", "glist"); ms.forEach(m => { const b = el("button", cur && cur.id === m.id ? "primary" : "", m.n.split(" (")[0]); b.onclick = () => choose(m.id, cur ? cur.side : "l"); row.append(b); });
+        const row = el("div", "glist"); ms.forEach(m => { const b = el("button", cur && cur.id === m.id ? "on" : "", m.n.split(" (")[0]); b.onclick = () => choose(m.id, cur ? cur.side : "l"); row.append(b); });
         det.append(row); gl.append(det);
       });
-    } else Object.keys(T.CHAINS).forEach(k => { const b = el("button", cur && chainOf(cur.id) === k ? "primary" : "", T.CHAINS[k].name); b.onclick = () => choose(members(k)[0].id, cur ? cur.side : "l"); gl.append(b); });
+    } else Object.keys(T.CHAINS).forEach(k => { const b = el("button", cur && chainOf(cur.id) === k ? "on" : "", T.CHAINS[k].name); b.onclick = () => choose(members(k)[0].id, cur ? cur.side : "l"); gl.append(b); });
     const box = T.$("kInfo"), tip = T.$("kTip"), lbl = T.$("kLbl"); box.replaceChildren(); tip.replaceChildren();
     if (!cur) { box.append(el("p", "hint", "Noch nichts gewählt. Tippe auf einen Muskel oder nimm die Liste.")); tip.hidden = true; lbl.hidden = true; if (body) body.setShift(0); return; }
     if (body) body.setShift(.15);
@@ -127,7 +127,7 @@
     if (pl.length) { const p = el("p", "me"); p.append(el("b", null, "Für dich: "), document.createTextNode(first(pl[0][1]))); tip.append(p); }
     const more = el("button", null, "Mehr Details"); more.onclick = () => box.scrollIntoView({ behavior: "smooth", block: "start" }); tip.append(more);
     box.append(el("h2", null, title));
-    const row = el("div", "row"); ["l", "r"].forEach(s => { const b = el("button", cur.side === s ? "primary" : "", s === "l" ? "Links" : "Rechts"); b.onclick = () => choose(cur.id, s); row.append(b); }); box.append(row);
+    const row = el("div", "row"); ["l", "r"].forEach(s => { const b = el("button", cur.side === s ? "on" : "", s === "l" ? "Links" : "Rechts"); b.onclick = () => choose(cur.id, s); row.append(b); }); box.append(row);
     const f = el("dl", "facts"); const add = (t, v) => { const d = el("div"); d.append(el("dt", null, t), el("dd", null, v)); f.append(d); };
     if (!cm) {
       add("Beim Laufen", m.i || grp.info); add("Gehört zur Gruppe", grp.name + ". " + grp.info); add("Wichtig für TSP", grp.need); add("Training", grp.train);

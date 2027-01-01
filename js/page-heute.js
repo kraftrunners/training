@@ -29,14 +29,14 @@
   function init(r) {
     root = r;
     root.innerHTML = `
-      <header class="hhead"><div class="eyebrow" id="hDate"></div></header>
+      <header class="title"><div><h1>Heute</h1><p class="sub" id="hDate"></p></div><div id="hSync"></div></header>
+      <div id="hSyncMsg" role="status"></div>
       <div class="dstrip" id="hStrip" role="group" aria-label="Tag wählen"></div>
-      <div class="rings" id="hRings"></div>
       <section class="card hero sess" id="hHero" aria-live="polite"></section>
+      <div class="rings" id="hRings"></div>
       <section class="card" id="hBody"></section>
-      <section class="card" id="hWeek"></section>
-      <div id="hSync"></div>`;
-    T.syncCta(T.$("hSync"));
+      <section class="card" id="hWeek"></section>`;
+    T.syncCta(T.$("hSync"), T.$("hSyncMsg"));
     update();
   }
 
@@ -47,7 +47,7 @@
       const b = el("button", "dd" + (x.key === sx.key ? " sel" : "") + (x.today ? " today" : "")); b.type = "button";
       b.setAttribute("aria-pressed", String(x.key === sx.key));
       const frac = x.ist && x.soll ? x.ist / x.soll : x.ist ? 1 : 0;
-      const wrap = el("span", "rw"); wrap.append(ring(38, 3, frac, "#2fbf71", x.rest && !x.ist), el("span", "n", String(x.d.getDate())));
+      const wrap = el("span", "rw"); wrap.append(ring(38, 3, frac, "var(--accent-ink)", x.rest && !x.ist), el("span", "n", String(x.d.getDate())));
       const v = el("small", "v" + (x.ist ? " ok" : ""), x.ist ? T.de(x.ist, x.ist >= 10 ? 0 : 1) : x.rest ? "–" : x.soll ? T.de(x.soll, 0) : "");
       b.append(el("small", "w", T.DAYN[x.k]), wrap, v);
       b.onclick = () => { selKey = x.key; render(); };
@@ -62,9 +62,9 @@
     const units = []; wd.forEach(y => { if (y.p && isU(y.p[7])) units.push(T.kraftState(y.i, y.p[7]) === "gemacht"); });
     const kd = units.filter(Boolean).length;
     const items = [
-      { l: "Lauf", v: x.ist ? T.de(x.ist, x.ist >= 10 ? 0 : 1) : x.rest ? "–" : x.soll ? T.de(x.soll, 0) : "–", s: x.rest ? "Ruhetag" : x.soll ? (x.ist ? "von " + T.de(x.soll, 0) + " km" : "km geplant") : "", f: x.soll ? x.ist / x.soll : x.ist ? 1 : 0, c: x.ist ? "#2fbf71" : "#F25C1F", dim: !x.ist },
-      { l: "Woche", v: wi ? T.de(wi, wi >= 100 ? 0 : 1) : "0", s: ws ? "von " + Math.round(ws) + " km" : "km", f: ws ? wi / ws : 0, c: wi > ws * 1.1 && ws ? "#e8b13a" : "#F25C1F" },
-      { l: "Kraft", v: units.length ? kd + "/" + units.length : "–", s: "diese Woche", f: units.length ? kd / units.length : 0, c: units.length && kd === units.length ? "#2fbf71" : "#F25C1F" }
+      { l: "Lauf", v: x.ist ? T.de(x.ist, x.ist >= 10 ? 0 : 1) : x.rest ? "–" : x.soll ? T.de(x.soll, 0) : "–", s: x.rest ? "Ruhetag" : x.soll ? (x.ist ? "von " + T.de(x.soll, 0) + " km" : "km geplant") : "", f: x.soll ? x.ist / x.soll : x.ist ? 1 : 0, c: "var(--accent-ink)", dim: !x.ist },
+      { l: "Woche", v: wi ? T.de(wi, wi >= 100 ? 0 : 1) : "0", s: ws ? "von " + Math.round(ws) + " km" : "km", f: ws ? wi / ws : 0, c: wi > ws * 1.1 && ws ? "var(--warn)" : "var(--accent-ink)" },
+      { l: "Kraft", v: units.length ? kd + "/" + units.length : "–", s: "diese Woche", f: units.length ? kd / units.length : 0, c: "var(--accent-ink)" }
     ];
     items.forEach(it => {
       const g = el("div", "rg"), w = el("div", "rw2");
@@ -183,7 +183,7 @@
 
   function update() {
     if (!root) return;
-    T.$("hDate").textContent = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    T.$("hDate").textContent = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + " · " + T.countdown();
     hint = ""; selKey = T.key(T.today());
     render();
   }

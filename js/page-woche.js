@@ -17,17 +17,17 @@
     root = r;
     root.innerHTML = `
       <header class="head">
-        <div class="headrow"><div><div class="eyebrow" id="wRange"></div><h1 id="wTitle">Woche</h1></div><span class="phase" id="wPhase"></span></div>
+        <div class="headrow"><div><h1 id="wTitle">Woche</h1><p class="sub" id="wRange"></p></div><span class="phase" id="wPhase"></span></div>
         <div class="pill nav3" role="group" aria-label="Woche wählen"><button id="wPrev" type="button">‹ Zurück</button><button id="wNow" type="button">Diese Woche</button><button id="wNext" type="button">Weiter ›</button></div>
       </header>
       <section class="card hero" id="wMeter" aria-live="polite"></section>
-      <div class="strip" id="wStrip" role="tablist" aria-label="Tage"></div>
+      <div class="wstrip" id="wStrip" role="tablist" aria-label="Tage"></div>
       <section class="card" id="wDetail"></section>
       <div id="wSum"></div>
       <section class="card" id="wTest" hidden>
         <h2>Hamstring Test</h2>
         <p>Ein Test, einmal machen, 10 Minuten. Er zeigt den Unterschied zwischen links und rechts und macht die Hinweise im Körpermodell persönlicher.</p>
-        <button class="cta slim" id="wTestGo" type="button"><span class="lbl">Zum Test</span><span class="go" aria-hidden="true">&gt;&gt;&gt;</span></button>
+        <div class="row"><button id="wTestGo" type="button">Test öffnen</button></div>
       </section>
       <section class="card" id="wFb" aria-labelledby="fbh">
         <h2 id="fbh">Kommentar zur Woche</h2>

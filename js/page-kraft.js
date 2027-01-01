@@ -62,7 +62,7 @@
   function init(r) {
     root = r;
     root.innerHTML = `
-      <header class="head"><div class="eyebrow">Kraft</div><h1 id="kTitle">Kraft A</h1></header>
+      <header class="head"><h1 id="kTitle">Kraft A</h1></header>
       <div class="pill" id="kTabs" role="group" aria-label="Einheit wählen"></div>
       <section class="card hero" id="kHero"></section>
       <section class="card" id="kWhy"><details><summary>Warum Kraft?</summary><p>Sie macht Sehnen, Waden und Gesäß belastbar für sechs Tage. Lässt du sie aus, trägt beim Laufen mehr Last auf Sehnen und Hamstring. Das ist plausibel, im Einzelnen nicht sicher belegt.</p></details><p class="hint" id="kHint"></p></section>
@@ -118,7 +118,7 @@
       const build = () => {
         if (built) return; built = true;
         const fig = el("div", "fig fig3"); inner.append(fig); T.Ex3D.mount(fig, ex.fig, ex);
-        inner.append(el("p", "hint legend", "Orange: Zielmuskeln. Grau: nicht beteiligt. Ziehen dreht die Figur."));
+        inner.append(el("p", "hint legend", "Grün: Zielmuskeln. Grau: nicht beteiligt. Ziehen dreht die Figur."));
         if (info) inner.append(el("p", "mono hint", info));
         const mu = el("div", "chips"); (ex.m || []).forEach(k => mu.append(el("span", "chip", (T.MUSCLES && T.MUSCLES[k] ? T.MUSCLES[k].name : k)))); inner.append(mu);
         inner.append(el("p", null, ex.why));

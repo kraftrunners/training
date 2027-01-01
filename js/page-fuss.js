@@ -4,7 +4,7 @@
   const fz = {}, fw = {}, ex = {}, gr = { sw: null, br: null }, selId = { a: "a1", i: "i1" };
 
   const css = `
-.fz-svgbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
+.fz-svgbox{background:var(--fill);border-radius:12px;padding:8px}
 .fz-svgbox svg{display:block;width:100%;height:auto;max-height:430px}
 .fz-skin{fill:var(--surface);stroke:var(--muted);stroke-width:2}
 .fz-feat{fill:none;stroke:var(--line);stroke-width:2}
@@ -18,11 +18,11 @@
 .fz-pt.s0 .fz-dot{fill:var(--good-soft);stroke:var(--good)}
 .fz-pt.s1 .fz-dot{fill:var(--warn-soft);stroke:var(--warn)}
 .fz-pt.s2 .fz-dot{fill:var(--bad-soft);stroke:var(--bad)}
-.fz-pt.sel .fz-dot,.fz-pt:focus-visible .fz-dot{stroke:var(--accent);stroke-width:4}
+.fz-pt.sel .fz-dot,.fz-pt:focus-visible .fz-dot{stroke:var(--accent-ink);stroke-width:4}
 .fz-list{display:flex;flex-direction:column;gap:6px}
 .fz-item{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;width:100%}
-.fz-item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.fz-res{border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--bg)}
+.fz-item[aria-current="true"]{background:var(--accent-soft)}
+.fz-res{border-radius:12px;padding:12px 14px;background:var(--fill)}
 .fz-res.good{background:var(--good-soft);border-color:transparent}
 .fz-res.warn{background:var(--warn-soft);border-color:transparent}
 .fz-res.bad{background:var(--bad-soft);border-color:transparent}
@@ -34,14 +34,14 @@
 .fz-3d canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .fz-msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none;text-align:center;padding:12px}
 .fz-scale{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin:8px 0}
-.fz-scale button{min-height:44px;padding:0;font:700 14px var(--f-mono);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)}
+.fz-scale button{min-height:44px;padding:0;font:700 14px var(--f-mono);border:1px solid transparent;border-radius:12px;background:var(--fill);color:var(--fg)}
 .fz-scale button[aria-pressed="true"]{border-width:2px}
 .fz-scale button[aria-pressed="true"].l0{background:var(--good-soft);border-color:var(--good)}
 .fz-scale button[aria-pressed="true"].l1{background:var(--warn-soft);border-color:var(--warn)}
 .fz-scale button[aria-pressed="true"].l2{background:var(--bad-soft);border-color:var(--bad)}
 .fz-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 0 6px}
-.fz-note{width:100%;min-height:96px;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);resize:vertical}
-.fz-sub{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
+.fz-note{width:100%;min-height:96px;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:0;border-radius:12px;background:var(--fill);color:var(--fg);resize:vertical}
+.fz-sub{font-size:12px;color:var(--muted);font-weight:600;margin:0}
 `;
   const st = document.createElement("style"); st.textContent = css; document.head.append(st);
 
@@ -98,7 +98,7 @@
 
   function init(r) {
     root = r;
-    root.innerHTML = `<section class="card"><h1 style="font-size:32px">Fuß Check rechts</h1>
+    root.innerHTML = `<header class="head"><h1>Fuß Check rechts</h1></header><section class="card">
       <p class="callout">Das ist eine Orientierung nach den Ottawa Ankle Rules, keine Diagnose. Sie sagt nur, ob ein Röntgenbild naheliegt. Die Bänder prüft danach der Physio oder die Orthopädie.</p>
       <p class="hint">Mit Daumen oder Fingerkuppe fest drücken, ohne Ruck. Zuerst die gesunde linke Seite zum Vergleich. Punkt antippen, dann Schmerz von 0 bis 10 eintragen. Abbrechen, wenn es stark weh tut.</p></section>
       <section class="card"><div class="seg" id="fzSeg"></div><div class="fz-svgbox"><div class="fz-3d" id="fz3d"><div class="fz-msg" id="fz3dMsg">Lade 3D Modell…</div></div><div id="fzSvg" hidden></div></div><div class="seg" id="fzTog"></div><p class="hint" id="fz3dHint">Ziehen dreht den Fuß, zwei Finger zoomen, eine Zahl antippt den Punkt. Die Zahlen liegen etwa 7 mm außerhalb des Knochens, dort wo du auf der Haut drückst.</p><div class="chips" id="fzLeg"></div><p class="hint">Knochen: BodyParts3D, The Database Center for Life Science, CC BY SA 2.1 Japan, vereinfacht und angepasst. Bänder und Sehnen sind vereinfachte Röhren zwischen typischen Ansatzpunkten, keine echten Daten. Achillessehne aus demselben Datensatz.</p></section>
@@ -178,7 +178,7 @@
         const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
         g.beginPath(); g.arc(64, 64, 40, 0, 7); g.fillStyle = sv == null ? "#FFFFFF" : FILL[sv]; g.fill(); g.lineWidth = 6; g.strokeStyle = sv == null ? "#151A21" : STK[sv]; g.stroke();
         if (bone) { g.beginPath(); g.setLineDash([8, 7]); g.arc(64, 64, 52, 0, 7); g.lineWidth = 5; g.strokeStyle = "#C92A2A"; g.stroke(); g.setLineDash([]); }
-        if (sel) { g.beginPath(); g.arc(64, 64, 59, 0, 7); g.lineWidth = 7; g.strokeStyle = "#D9480F"; g.stroke(); }
+        if (sel) { g.beginPath(); g.arc(64, 64, 59, 0, 7); g.lineWidth = 7; g.strokeStyle = "#5F8F00"; g.stroke(); }
         g.fillStyle = "#151A21"; g.font = "700 48px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(num), 64, 68);
         const t = new THREE.CanvasTexture(c); return cache[key] = t;
       };

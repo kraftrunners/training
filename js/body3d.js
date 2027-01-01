@@ -18,7 +18,7 @@
     const dl2 = new THREE.DirectionalLight(0xffeedd, .45); dl2.position.set(-2, 1, -3); scene.add(dl2);
     const meshes = [], sel = { ids: null, side: null, both: false }, state = { color: "muscle" };
     const V3 = THREE.Vector3;
-    const MUSCLE = 0xc4564c, TENDON = 0xf1e9d9, SONST = 0xcf948a, ORANGE = 0xea580c;
+    const MUSCLE = 0xc4564c, TENDON = 0xf1e9d9, SONST = 0xcf948a, HI = 0x9bdc1f;
     let need = true, anim = null, off = false;
     const root = new THREE.Group(); scene.add(root);
     const hash = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h >>> 0) % 1000) / 1000; };
@@ -62,10 +62,10 @@
     function paint() {
       meshes.forEach(m => {
         const on = isOn(m), dim = !!sel.ids && !on, u = m.userData, M = m.material;
-        if (on) M.color.setHex(u.tendon ? 0xffd6b0 : ORANGE);
+        if (on) M.color.setHex(u.tendon ? 0xe2f9b0 : HI);
         else if (dim) M.color.setHex(0xb9b9b9);
         else if (state.color === "chain" && u.c && !u.tendon) M.color.setHex(CH[u.c]); else M.color.copy(u.base);
-        M.emissive.setHex(on ? 0xc2410c : 0x000000); M.emissiveIntensity = on ? .35 : 0;
+        M.emissive.setHex(on ? 0x5f8f00 : 0x000000); M.emissiveIntensity = on ? .35 : 0;
         M.transparent = dim; M.opacity = dim ? .3 : 1; M.depthWrite = !dim; M.needsUpdate = true;
         m.renderOrder = dim ? 1 : 0;
       }); need = true;

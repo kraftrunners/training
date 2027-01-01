@@ -20,12 +20,12 @@
     }
     busy = false; lock(false);
   }
-  T.syncCta = function (host) {
-    if (!host || host.querySelector(".cta")) return;
-    const b = T.el("button", "cta"); b.type = "button";
-    b.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></span><span class="lbl">Sync jetzt</span><span class="go" aria-hidden="true">&gt;&gt;&gt;</span>';
+  T.syncCta = function (host, msgHost) {
+    if (!host || host.querySelector(".sync")) return;
+    const b = T.el("button", "primary sync"); b.type = "button";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>Sync jetzt</span>';
     b.onclick = request;
-    const m = T.el("div", "syncmsg"); host.append(b, m);
+    const m = T.el("div", "syncmsg"); host.append(b); msgHost.append(m);
     views.push({ btn: b, msg: m, cls: "syncmsg" });
     m.textContent = last();
     T.on("data", () => { if (!busy) m.textContent = last(); });
